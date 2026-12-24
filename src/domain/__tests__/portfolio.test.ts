@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { calculatePortfolioMetrics, calculateSymbolPosition } from '@/domain';
+import {
+  calculateInvestmentMarketValueByAccountTwd,
+  calculatePortfolioMetrics,
+  calculateSymbolPosition,
+} from '@/domain';
 import { daysBetweenIsoDates } from '@/lib/date';
 import type { FxRateDoc, MarketPriceDoc, Trade } from '@/types/finance';
 
@@ -374,5 +378,15 @@ describe('portfolio F5 投資績效計算（平均成本法、部分賣出、股
     expect(metrics.totalReturnRate!).toBeCloseTo(0.1, 5);
     expect(Math.abs(metrics.xirr! - 0.1)).toBeLessThan(0.0001);
     expect(metrics.hasStaleQuotes).toBe(false);
+
+    const byAccount = calculateInvestmentMarketValueByAccountTwd(
+      trades,
+      marketPrices,
+      fxRates,
+      '2026-01-01',
+    );
+    expect(byAccount.marketValueByAccountTwd['acc-tw']).toBe(110000);
+    expect(byAccount.marketValueByAccountTwd['acc-us']).toBe(105600);
+    expect(byAccount.oldestMarketPriceDate).toBe('2026-01-01');
   });
 });

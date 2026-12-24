@@ -1,0 +1,9 @@
+{
+  "name": "wealthnote-scripts",
+  "private": true,
+  "type": "module",
+  "description": "GitHub Actions 每日市場收盤價與匯率同步腳本（與前端隔離）",
+  "dependencies": {
+    "firebase-admin": "^13.1.0"
+  }
+}

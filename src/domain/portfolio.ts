@@ -372,3 +372,50 @@ export function calculatePortfolioMetrics(
     hasStaleQuotes,
   };
 }
+
+export interface AccountInvestmentValuations {
+  marketValueByAccountTwd: Record<string, MinorUnit>;
+  oldestMarketPriceDate: IsoDateString | null;
+}
+
+/**
+ * 依帳戶彙總各證券帳戶目前持有部位的 TWD 最新市值，供總淨資產與每日快照計算使用。
+ */
+export function calculateInvestmentMarketValueByAccountTwd(
+  trades: readonly Trade[],
+  marketPrices: Readonly<Record<string, MarketPriceDoc>>,
+  fxRates: Readonly<Record<string, FxRateDoc>>,
+  asOfDate: IsoDateString,
+): AccountInvestmentValuations {
+  const tradesByAccount = new Map<string, Trade[]>();
+  for (const trade of trades) {
+    const list = tradesByAccount.get(trade.accountId) ?? [];
+    list.push(trade);
+    tradesByAccount.set(trade.accountId, list);
+  }
+
+  const marketValueByAccountTwd: Record<string, MinorUnit> = {};
+  const priceDates: IsoDateString[] = [];
+
+  for (const [accountId, accountTrades] of tradesByAccount.entries()) {
+    const metrics = calculatePortfolioMetrics(
+      accountTrades,
+      marketPrices,
+      fxRates,
+      asOfDate,
+    );
+    marketValueByAccountTwd[accountId] = metrics.totalMarketValueTwd;
+
+    for (const pos of metrics.positions) {
+      if (pos.quantity > 0 && pos.priceDate) {
+        priceDates.push(pos.priceDate);
+      }
+    }
+  }
+
+  priceDates.sort();
+  return {
+    marketValueByAccountTwd,
+    oldestMarketPriceDate: priceDates.length > 0 ? priceDates[0] : null,
+  };
+}

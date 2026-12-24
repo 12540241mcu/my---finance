@@ -4,6 +4,8 @@ import { Archive, ArchiveRestore, Pencil, Plus, Scale } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
 import { calculateNetWorthSummary } from '@/domain/balance';
 import { convertToTwd, formatMinorCurrency } from '@/domain/money';
+import { calculateInvestmentMarketValueByAccountTwd } from '@/domain/portfolio';
+import { getTodayIsoDate } from '@/lib/date';
 import {
   ACCOUNT_TYPE_LABELS,
   ASSET_CLASS_OPTIONS,
@@ -30,8 +32,9 @@ import {
   useUpdateManualAsset,
   type ManualAssetFormInput,
 } from '@/services/assets.service';
-import { useFxRates } from '@/services/market.service';
+import { useFxRates, useMarketPrices } from '@/services/market.service';
 import { useAutoDailySnapshot, useSnapshots } from '@/services/snapshots.service';
+import { useTrades } from '@/services/trades.service';
 import type { Account, ManualAsset } from '@/types/finance';
 
 type AssetsTab = 'accounts' | 'allocation' | 'trend';
@@ -56,8 +59,11 @@ export function AssetsPage() {
     error: accountsError,
   } = useAccounts();
   const { data: transactions = [], isLoading: txLoading } = useAllTransactions();
+  const todayIso = useMemo(() => getTodayIsoDate(), []);
   const { data: manualAssets = [], isLoading: manualLoading } = useManualAssets();
+  const { data: trades = [], isLoading: tradesLoading } = useTrades();
   const { data: fxRates = {}, isLoading: fxLoading } = useFxRates();
+  const { data: marketPrices = {}, isLoading: marketLoading } = useMarketPrices();
   const { data: snapshots = [] } = useSnapshots();
 
   const createAccountMutation = useCreateAccount();
@@ -77,6 +83,19 @@ export function AssetsPage() {
   const [manualFormOpen, setManualFormOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<ManualAsset | null>(null);
 
+  const investmentValuations = useMemo(() => {
+    try {
+      return calculateInvestmentMarketValueByAccountTwd(
+        trades,
+        marketPrices,
+        fxRates,
+        todayIso,
+      );
+    } catch {
+      return { marketValueByAccountTwd: {}, oldestMarketPriceDate: null };
+    }
+  }, [fxRates, marketPrices, todayIso, trades]);
+
   const netWorth = useMemo(
     () =>
       calculateNetWorthSummary({
@@ -84,11 +103,19 @@ export function AssetsPage() {
         transactions,
         manualAssets,
         fxRates,
+        investmentMarketValueByAccountTwd:
+          investmentValuations.marketValueByAccountTwd,
       }),
-    [accounts, fxRates, manualAssets, transactions],
+    [accounts, fxRates, investmentValuations.marketValueByAccountTwd, manualAssets, transactions],
   );
 
-  const isDataReady = !accountsLoading && !txLoading && !manualLoading && !fxLoading;
+  const isDataReady =
+    !accountsLoading &&
+    !txLoading &&
+    !manualLoading &&
+    !tradesLoading &&
+    !fxLoading &&
+    !marketLoading;
 
   useAutoDailySnapshot(isDataReady, {
     netWorthTwd: netWorth.netWorthTwd,
@@ -96,6 +123,7 @@ export function AssetsPage() {
     totalLiabilitiesTwd: netWorth.totalLiabilitiesTwd,
     byAssetClassTwd: netWorth.byAssetClassTwd,
     fxRateDate: netWorth.oldestFxRateDate,
+    marketPriceDate: investmentValuations.oldestMarketPriceDate,
   });
 
   const balanceByAccountId = useMemo(

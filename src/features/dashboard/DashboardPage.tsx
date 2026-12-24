@@ -12,17 +12,22 @@ import {
   formatMinorCurrency,
   formatRatePercent,
 } from '@/domain/money';
+import {
+  calculateInvestmentMarketValueByAccountTwd,
+  calculatePortfolioMetrics,
+} from '@/domain/portfolio';
 import { getTodayIsoDate, toMonthKey } from '@/lib/date';
 import { useAccounts, useAllTransactions } from '@/services/accounts.service';
 import { useAllocationTarget } from '@/services/allocation.service';
 import { useManualAssets } from '@/services/assets.service';
 import { useCategories } from '@/services/categories.service';
-import { useFxRates } from '@/services/market.service';
+import { useFxRates, useMarketPrices } from '@/services/market.service';
 import {
   calculateNetWorthMomDelta,
   useAutoDailySnapshot,
   useSnapshots,
 } from '@/services/snapshots.service';
+import { useTrades } from '@/services/trades.service';
 import { useMonthTransactions } from '@/services/transactions.service';
 
 export function DashboardPage() {
@@ -33,10 +38,35 @@ export function DashboardPage() {
   const { data: allTransactions = [], isLoading: allTxLoading } = useAllTransactions();
   const { data: monthTransactions = [] } = useMonthTransactions(currentMonthKey);
   const { data: manualAssets = [], isLoading: manualLoading } = useManualAssets();
+  const { data: trades = [], isLoading: tradesLoading } = useTrades();
   const { data: categories = [] } = useCategories();
   const { data: fxRates = {}, isLoading: fxLoading } = useFxRates();
+  const { data: marketPrices = {}, isLoading: marketLoading } = useMarketPrices();
   const { data: snapshots = [] } = useSnapshots();
   const { data: allocationTarget } = useAllocationTarget();
+
+  const investmentValuations = useMemo(() => {
+    try {
+      return calculateInvestmentMarketValueByAccountTwd(
+        trades,
+        marketPrices,
+        fxRates,
+        todayIso,
+      );
+    } catch {
+      return { marketValueByAccountTwd: {}, oldestMarketPriceDate: null };
+    }
+  }, [fxRates, marketPrices, todayIso, trades]);
+
+  const hasStaleQuotes = useMemo(() => {
+    if (trades.length === 0) return false;
+    try {
+      return calculatePortfolioMetrics(trades, marketPrices, fxRates, todayIso)
+        .hasStaleQuotes;
+    } catch {
+      return false;
+    }
+  }, [fxRates, marketPrices, todayIso, trades]);
 
   const netWorth = useMemo(
     () =>
@@ -45,11 +75,25 @@ export function DashboardPage() {
         transactions: allTransactions,
         manualAssets,
         fxRates,
+        investmentMarketValueByAccountTwd:
+          investmentValuations.marketValueByAccountTwd,
       }),
-    [accounts, allTransactions, fxRates, manualAssets],
+    [
+      accounts,
+      allTransactions,
+      fxRates,
+      investmentValuations.marketValueByAccountTwd,
+      manualAssets,
+    ],
   );
 
-  const isNetWorthReady = !accLoading && !allTxLoading && !manualLoading && !fxLoading;
+  const isNetWorthReady =
+    !accLoading &&
+    !allTxLoading &&
+    !manualLoading &&
+    !tradesLoading &&
+    !fxLoading &&
+    !marketLoading;
 
   useAutoDailySnapshot(isNetWorthReady, {
     netWorthTwd: netWorth.netWorthTwd,
@@ -57,6 +101,7 @@ export function DashboardPage() {
     totalLiabilitiesTwd: netWorth.totalLiabilitiesTwd,
     byAssetClassTwd: netWorth.byAssetClassTwd,
     fxRateDate: netWorth.oldestFxRateDate,
+    marketPriceDate: investmentValuations.oldestMarketPriceDate,
   });
 
   const momDelta = useMemo(
@@ -104,6 +149,14 @@ export function DashboardPage() {
       text: `尚無 ${netWorth.missingFxCurrencies.join('、')} 匯率資料，外幣帳戶暫以 0 計入 TWD 淨資產。`,
       linkTo: '/assets',
       linkLabel: '檢視帳戶',
+    });
+  }
+  if (hasStaleQuotes) {
+    reminders.push({
+      id: 'stale-quotes',
+      text: '部分持股報價超過 1 個交易日未更新或尚無報價（價格可能過期）。',
+      linkTo: '/investments',
+      linkLabel: '檢視投資',
     });
   }
 
