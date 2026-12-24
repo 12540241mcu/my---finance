@@ -1,6 +1,24 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, LogOut, Palette, Tags } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  ChevronRight,
+  Download,
+  FileSpreadsheet,
+  LogOut,
+  Palette,
+  ShieldAlert,
+  Tags,
+  Trash2,
+} from 'lucide-react';
+import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useAuth } from '@/features/auth/AuthContext';
+import {
+  deleteAccountAndAllData,
+  exportFullBackupJson,
+  exportTradesCsv,
+  exportTransactionsCsv,
+} from '@/services/privacy.service';
 import type { StockColorScheme, ThemeMode } from '@/types/finance';
 
 const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
@@ -9,13 +27,62 @@ const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
   { value: 'dark', label: '深色' },
 ];
 
-const STOCK_COLOR_OPTIONS: Array<{ value: StockColorScheme; label: string; desc: string }> = [
+const STOCK_COLOR_OPTIONS: Array<{
+  value: StockColorScheme;
+  label: string;
+  desc: string;
+}> = [
   { value: 'tw', label: '台股習慣', desc: '紅漲綠跌' },
   { value: 'us', label: '國際習慣', desc: '綠漲紅跌' },
 ];
 
+const DELETE_CONFIRM_PHRASE = 'DELETE';
+
 export function MorePage() {
   const { user, profile, settings, patchSettings, logout } = useAuth();
+  const queryClient = useQueryClient();
+
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [exportBusy, setExportBusy] = useState(false);
+
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const runExport = async (label: string, fn: () => Promise<void>) => {
+    setExportBusy(true);
+    setExportStatus(null);
+    try {
+      await fn();
+      setExportStatus(`已完成「${label}」下載`);
+    } catch (err) {
+      setExportStatus(err instanceof Error ? `匯出失敗：${err.message}` : '匯出失敗');
+    } finally {
+      setExportBusy(false);
+    }
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    if (!user || deleteConfirmInput.trim().toUpperCase() !== DELETE_CONFIRM_PHRASE) {
+      return;
+    }
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      await deleteAccountAndAllData(user);
+      queryClient.clear();
+      setDeleteModalOpen(false);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error
+          ? err.message
+          : '刪除帳號失敗，請確認已完成 Google 身分重新驗證',
+      );
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -119,9 +186,154 @@ export function MorePage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-dashed border-slate-300 p-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-        資料自主權功能（JSON / CSV 完整匯出、一鍵刪除帳號與全部雲端資料）將於後續 Sprint 實作。
+      {/* 資料自主權：JSON / CSV 匯出 */}
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+          <Download className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+          資料備份與匯出
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          你的所有財務資料完全屬於你自己，隨時可無償下載備份（CSV 含 UTF-8 BOM，Excel
+          可直接開啟不亂碼）。
+        </p>
+
+        <div className="space-y-2">
+          <button
+            type="button"
+            disabled={!user || exportBusy}
+            onClick={() =>
+              user &&
+              void runExport('完整個人備份 JSON', () => exportFullBackupJson(user.uid))
+            }
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Download className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+              下載完整備份（JSON）
+            </span>
+            <span className="text-[11px] font-normal text-slate-400">全部集合</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!user || exportBusy}
+            onClick={() =>
+              user &&
+              void runExport('記帳交易 CSV', async () => {
+                await exportTransactionsCsv(user.uid);
+              })
+            }
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
+          >
+            <span className="inline-flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              匯出記帳明細（CSV）
+            </span>
+            <span className="text-[11px] font-normal text-slate-400">Excel 相容</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!user || exportBusy}
+            onClick={() =>
+              user &&
+              void runExport('投資交易 CSV', async () => {
+                await exportTradesCsv(user.uid);
+              })
+            }
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
+          >
+            <span className="inline-flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              匯出投資交易（CSV）
+            </span>
+            <span className="text-[11px] font-normal text-slate-400">Excel 相容</span>
+          </button>
+        </div>
+
+        {exportStatus && (
+          <p className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            {exportStatus}
+          </p>
+        )}
       </section>
+
+      {/* 危險區域：一鍵刪除帳號及所有資料 */}
+      <section className="space-y-3 rounded-2xl border border-rose-200 bg-rose-50/40 p-4 dark:border-rose-900/70 dark:bg-rose-950/20">
+        <div className="flex items-center gap-2 text-sm font-semibold text-rose-700 dark:text-rose-400">
+          <ShieldAlert className="h-4 w-4" />
+          帳號與資料刪除
+        </div>
+        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          永久刪除你的 WealthNote 帳號及 Firestore 雲端所有個人資料（帳戶、分類、記帳、投資、手動資產、配置目標與淨值快照）。此操作無法復原，建議先下載
+          JSON 備份。
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setDeleteConfirmInput('');
+            setDeleteError(null);
+            setDeleteModalOpen(true);
+          }}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-950/60"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          一鍵刪除帳號及所有資料
+        </button>
+      </section>
+
+      <ModalSheet
+        open={deleteModalOpen}
+        onOpenChange={setDeleteModalOpen}
+        title="確認永久刪除帳號與全部資料"
+        description="系統將先請你重新以 Google 驗證身分，驗證通過後立即永久清除全部資料"
+      >
+        <div className="space-y-4">
+          {deleteError && (
+            <div className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+              {deleteError}
+            </div>
+          )}
+
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            此動作將永久刪除你名下所有記帳明細、投資紀錄、資產快照與登入帳號，且<strong>無法復原</strong>。若確定繼續，請於下方輸入{' '}
+            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-rose-600 dark:bg-slate-800">
+              {DELETE_CONFIRM_PHRASE}
+            </code>
+            ：
+          </p>
+
+          <input
+            type="text"
+            value={deleteConfirmInput}
+            onChange={(e) => setDeleteConfirmInput(e.target.value)}
+            placeholder={`請輸入 ${DELETE_CONFIRM_PHRASE}`}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold uppercase outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800"
+          />
+
+          <div className="flex gap-2 pt-1">
+            <button
+              type="button"
+              disabled={deleteBusy}
+              onClick={() => setDeleteModalOpen(false)}
+              className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              disabled={
+                deleteBusy ||
+                deleteConfirmInput.trim().toUpperCase() !== DELETE_CONFIRM_PHRASE
+              }
+              onClick={() => void handleConfirmDeleteAccount()}
+              className="flex-1 rounded-xl bg-rose-600 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {deleteBusy ? '驗證並清除中...' : '確認永久刪除'}
+            </button>
+          </div>
+        </div>
+      </ModalSheet>
     </div>
   );
 }
