@@ -108,6 +108,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         settings.theme === 'dark' ||
         (settings.theme === 'system' && mediaQuery.matches);
       root.classList.toggle('dark', isDark);
+
+      // 同步更新 PWA 狀態列 theme-color（淺色 #fafafa / 深色 #0a0a0a）
+      const themeMeta = document.getElementById('wn-theme-color');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', isDark ? '#0a0a0a' : '#fafafa');
+      }
     };
 
     applyTheme();

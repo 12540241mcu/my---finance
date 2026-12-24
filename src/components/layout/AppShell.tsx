@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   Home,
@@ -7,9 +7,12 @@ import {
   Plus,
   ReceiptText,
   TrendingUp,
-  WifiOff,
 } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
+import {
+  HeaderSyncStatus,
+  PwaUpdateBanner,
+} from '@/features/pwa/PwaStatusBar';
 import { QuickTransactionSheet } from '@/features/transactions/QuickTransactionSheet';
 
 const NAV_ITEMS = [
@@ -21,27 +24,13 @@ const NAV_ITEMS = [
 ] as const;
 
 export function AppShell() {
-  const [isOnline, setIsOnline] = useState(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine : true,
-  );
   const [quickAddOpen, setQuickAddOpen] = useState(false);
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
 
   return (
     <div className="min-h-screen text-neutral-950 dark:text-neutral-100">
       {/* 頂部極簡黑白毛玻璃狀態列 */}
-      <header className="sticky top-0 z-20 border-b border-neutral-200/75 bg-white/85 backdrop-blur-md dark:border-neutral-800/80 dark:bg-[#0a0a0a]/85">
-        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
+      <header className="sticky top-0 z-20 border-b border-neutral-200/75 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-neutral-800/80 dark:bg-[#0a0a0a]/85">
+        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-950 text-xs font-black tracking-tighter text-white dark:bg-white dark:text-neutral-950">
               W
@@ -51,17 +40,13 @@ export function AppShell() {
             </span>
           </div>
 
-          {!isOnline && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-              <WifiOff className="h-3 w-3" />
-              離線模式
-            </span>
-          )}
+          <HeaderSyncStatus />
         </div>
       </header>
 
       {/* 主要內容區 */}
       <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
+        <PwaUpdateBanner />
         <Outlet />
       </main>
 

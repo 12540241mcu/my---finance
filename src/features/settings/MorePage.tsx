@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useAuth } from '@/features/auth/AuthContext';
+import { PwaInstallCard } from '@/features/pwa/PwaInstallCard';
 import {
   deleteAccountAndAllData,
   exportFullBackupJson,
@@ -149,6 +150,9 @@ export function MorePage() {
           <ChevronRight className="h-4 w-4 text-neutral-400" />
         </Link>
       </section>
+
+      {/* PWA 安裝至主畫面、離線同步與版本更新 */}
+      <PwaInstallCard />
 
       {/* 外觀與色彩偏好 */}
       <section className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#141414]">
