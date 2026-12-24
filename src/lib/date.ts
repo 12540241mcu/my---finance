@@ -1,4 +1,10 @@
-import type { IsoDateString, MonthKey, QuoteFreshnessStatus, SnapshotDateKey } from '@/types/finance';
+import type {
+  BudgetKey,
+  IsoDateString,
+  MonthKey,
+  QuoteFreshnessStatus,
+  SnapshotDateKey,
+} from '@/types/finance';
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MS_PER_DAY = 86_400_000;
@@ -50,6 +56,38 @@ export function toMonthKey(date: IsoDateString): MonthKey {
 export function toSnapshotDateKey(date: IsoDateString): SnapshotDateKey {
   parseIsoDateUtcMs(date);
   return `${date.slice(0, 4)}${date.slice(5, 7)}${date.slice(8, 10)}`;
+}
+
+const MONTH_KEY_RE = /^(\d{4})-(\d{2})$/;
+
+/** 將 YYYY-MM 位移指定月數（例如 shiftMonthKey('2026-01', -1) === '2025-12'） */
+export function shiftMonthKey(monthKey: MonthKey, deltaMonths: number): MonthKey {
+  const match = MONTH_KEY_RE.exec(monthKey);
+  if (!match) {
+    throw new Error(`無效的月份格式（需為 YYYY-MM）：${monthKey}`);
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) {
+    throw new Error(`無效的月份數值：${monthKey}`);
+  }
+  const date = new Date(Date.UTC(year, month - 1 + deltaMonths, 1));
+  const nextY = date.getUTCFullYear();
+  const nextM = String(date.getUTCMonth() + 1).padStart(2, '0');
+  return `${nextY}-${nextM}`;
+}
+
+/** 將月份鍵 YYYY-MM 轉為預算文件 ID YYYYMM（例如 '2026-12' -> '202612'） */
+export function toBudgetKey(monthKey: MonthKey): BudgetKey {
+  const match = MONTH_KEY_RE.exec(monthKey);
+  if (!match) {
+    throw new Error(`無效的月份格式（需為 YYYY-MM）：${monthKey}`);
+  }
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) {
+    throw new Error(`無效的月份數值：${monthKey}`);
+  }
+  return `${match[1]}${match[2]}`;
 }
 
 /**

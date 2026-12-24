@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Info, Plus } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Info, Plus } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
 import { formatMinorCurrency, formatRatePercent } from '@/domain/money';
 import { calculatePortfolioMetrics } from '@/domain/portfolio';
 import { FormulaModalSheet } from '@/features/investments/FormulaModalSheet';
+import { PositionBreakdownDrawer } from '@/features/investments/PositionBreakdownDrawer';
 import { TradeFormSheet } from '@/features/investments/TradeFormSheet';
 import { getTodayIsoDate } from '@/lib/date';
 import { useFxRates, useMarketPrices } from '@/services/market.service';
 import { useTrades } from '@/services/trades.service';
 import type {
   FormulaBreakdown,
+  PositionFormulaKey,
+  PositionSummary,
   QuoteFreshnessStatus,
   Trade,
   TradeType,
@@ -33,26 +36,48 @@ export function InvestmentsPage() {
   const [symbolFilter, setSymbolFilter] = useState('');
   const [tradeSheetOpen, setTradeSheetOpen] = useState(false);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
+
+  // 組合層級公式彈窗
   const [activeFormula, setActiveFormula] = useState<{
     formula: FormulaBreakdown;
     freshness?: QuoteFreshnessStatus;
   } | null>(null);
 
+  // 單一標的完整績效明細與公式抽屜
+  const [selectedPosition, setSelectedPosition] = useState<{
+    symbol: string;
+    focusKey: PositionFormulaKey;
+  } | null>(null);
+
   const portfolioResult = useMemo(() => {
     try {
       return {
-        metrics: calculatePortfolioMetrics(trades, marketPrices, fxRates, todayIso),
+        metrics: calculatePortfolioMetrics(
+          trades,
+          marketPrices,
+          fxRates,
+          todayIso,
+        ),
         calcError: null as string | null,
       };
     } catch (err) {
       return {
         metrics: null,
-        calcError: err instanceof Error ? err.message : '計算投資績效時發生錯誤',
+        calcError:
+          err instanceof Error ? err.message : '計算投資績效時發生錯誤',
       };
     }
   }, [fxRates, marketPrices, todayIso, trades]);
 
   const metrics = portfolioResult.metrics;
+
+  const activePositionDetail: PositionSummary | null = useMemo(() => {
+    if (!selectedPosition || !metrics) return null;
+    return (
+      metrics.positions.find((p) => p.symbol === selectedPosition.symbol) ??
+      null
+    );
+  }, [metrics, selectedPosition]);
 
   const symbols = useMemo(
     () => Array.from(new Set(trades.map((t) => t.symbol))).sort(),
@@ -65,13 +90,34 @@ export function InvestmentsPage() {
     [symbolFilter, trades],
   );
 
+  const openPositionBreakdown = (
+    symbol: string,
+    focusKey: PositionFormulaKey = 'unrealizedPnl',
+  ) => {
+    setSelectedPosition({ symbol, focusKey });
+  };
+
   const openPortfolioFormula = (kind: 'totalReturn' | 'xirr') => {
     if (!metrics) return;
     if (kind === 'totalReturn') {
+      const unrealizedStr = formatMinorCurrency(metrics.unrealizedPnlTwd, 'TWD', {
+        showSign: true,
+      });
+      const realizedStr = formatMinorCurrency(metrics.realizedPnlTwd, 'TWD', {
+        showSign: true,
+      });
+      const divStr = formatMinorCurrency(metrics.cashDividendsTwd, 'TWD', {
+        showSign: true,
+      });
+      const totalStr = formatMinorCurrency(metrics.totalReturnTwd, 'TWD', {
+        showSign: true,
+      });
+
       setActiveFormula({
         formula: {
           title: '投資組合總報酬（TWD）',
-          formula: '未實現損益 + 已實現損益 + 累計淨現金股利',
+          formula: '總報酬 = 未實現損益 + 已實現損益 + 累計淨現金股利',
+          substituted: `${unrealizedStr} + ${realizedStr} + ${divStr} = ${totalStr}（總報酬率 ${formatRatePercent(metrics.totalReturnRate)}）`,
           inputs: [
             {
               label: '投資總市值',
@@ -81,24 +127,10 @@ export function InvestmentsPage() {
               label: '目前持股總成本',
               value: formatMinorCurrency(metrics.totalCostTwd, 'TWD'),
             },
-            {
-              label: '未實現損益',
-              value: formatMinorCurrency(metrics.unrealizedPnlTwd, 'TWD', {
-                showSign: true,
-              }),
-            },
-            {
-              label: '已實現損益',
-              value: formatMinorCurrency(metrics.realizedPnlTwd, 'TWD', {
-                showSign: true,
-              }),
-            },
-            {
-              label: '累計股利收入',
-              value: formatMinorCurrency(metrics.cashDividendsTwd, 'TWD', {
-                showSign: true,
-              }),
-            },
+            { label: '未實現損益', value: unrealizedStr },
+            { label: '已實現損益', value: realizedStr },
+            { label: '累計股利收入', value: divStr },
+            { label: '總報酬金額', value: totalStr },
             {
               label: '總報酬率',
               value: formatRatePercent(metrics.totalReturnRate),
@@ -106,12 +138,17 @@ export function InvestmentsPage() {
           ],
           asOfDate: metrics.asOfDate,
         },
+        freshness: metrics.hasStaleQuotes ? 'stale' : 'fresh',
       });
     } else {
       setActiveFormula({
         formula: {
           title: '投資組合年化報酬率（XIRR）',
-          formula: '依所有投資現金流（TWD）與期末總市值求解資金加權年化報酬率',
+          formula: '求解 r 使 Σ [ CF_i(TWD) ÷ (1 + r)^((d_i − d_0) / 365) ] = 0',
+          substituted:
+            metrics.xirr !== null
+              ? `彙總全部標的之 TWD 現金流與基準日（${metrics.asOfDate}）期末總市值 ${formatMinorCurrency(metrics.totalMarketValueTwd, 'TWD')}，求得年化 r = ${formatRatePercent(metrics.xirr)}`
+              : '投資組合現金流尚不足以收斂求解 XIRR',
           inputs: [
             { label: '估算基準日', value: metrics.asOfDate },
             {
@@ -122,6 +159,7 @@ export function InvestmentsPage() {
           ],
           asOfDate: metrics.asOfDate,
         },
+        freshness: metrics.hasStaleQuotes ? 'stale' : 'fresh',
       });
     }
   };
@@ -135,7 +173,7 @@ export function InvestmentsPage() {
             投資績效（平均成本法）
           </h1>
           <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-            點擊任一數字可展開計算公式與報價日期
+            點擊任一標的或績效指標，展開含稅費明細與計算公式
           </p>
         </div>
         <button
@@ -200,7 +238,9 @@ export function InvestmentsPage() {
                   metrics.unrealizedPnlTwd >= 0 ? 'text-gain' : 'text-loss',
                 )}
               >
-                {formatMinorCurrency(metrics.unrealizedPnlTwd, 'TWD', { showSign: true })}
+                {formatMinorCurrency(metrics.unrealizedPnlTwd, 'TWD', {
+                  showSign: true,
+                })}
               </p>
             </button>
 
@@ -209,9 +249,7 @@ export function InvestmentsPage() {
               onClick={() => openPortfolioFormula('totalReturn')}
               className="rounded-xl p-1.5 text-left transition hover:bg-white/10"
             >
-              <p className="text-[11px] text-neutral-400">
-                已實現＋股利
-              </p>
+              <p className="text-[11px] text-neutral-400">已實現＋股利</p>
               <p
                 className={cn(
                   'mt-0.5 font-bold tabular-nums',
@@ -237,7 +275,9 @@ export function InvestmentsPage() {
               <p
                 className={cn(
                   'mt-0.5 font-bold tabular-nums',
-                  (metrics.totalReturnRate ?? 0) >= 0 ? 'text-gain' : 'text-loss',
+                  (metrics.totalReturnRate ?? 0) >= 0
+                    ? 'text-gain'
+                    : 'text-loss',
                 )}
               >
                 {formatRatePercent(metrics.totalReturnRate)}
@@ -251,8 +291,8 @@ export function InvestmentsPage() {
         <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>
-            部分持股尚無報價或超過 1 個交易日未更新（價格可能過期），請確認 GitHub Actions
-            收盤價排程已設定並執行。
+            部分持股尚無報價或超過 1 個交易日未更新（價格可能過期），請確認 GitHub
+            Actions 收盤價排程已設定並執行。
           </span>
         </div>
       )}
@@ -313,8 +353,15 @@ export function InvestmentsPage() {
                 key={pos.symbol}
                 className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs dark:border-neutral-800 dark:bg-[#141414]"
               >
+                {/* 點擊標題區即可展開完整計算明細抽屜 */}
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openPositionBreakdown(pos.symbol, 'unrealizedPnl')
+                    }
+                    className="min-w-0 flex-1 text-left transition hover:opacity-80"
+                  >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-bold text-neutral-900 dark:text-white">
                         {pos.symbol}
@@ -341,58 +388,53 @@ export function InvestmentsPage() {
                       )}
                     </div>
                     <p className="mt-0.5 text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
-                      持股 {Number(pos.quantity.toFixed(4)).toLocaleString('zh-TW')} 股 · 均價{' '}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActiveFormula({
-                            formula: pos.formulas.avgCost,
-                            freshness: pos.quoteFreshness,
-                          })
-                        }
-                        className="font-semibold underline decoration-dotted"
-                      >
-                        {pos.avgCostPerShare.toFixed(2)}
-                      </button>
+                      持股{' '}
+                      {Number(pos.quantity.toFixed(4)).toLocaleString('zh-TW')}{' '}
+                      股 · 均價{' '}
+                      <span className="font-semibold text-neutral-800 underline decoration-dotted dark:text-neutral-200">
+                        {pos.quantity > 0 ? pos.avgCostPerShare.toFixed(2) : '—'}
+                      </span>{' '}
+                      · 成本{' '}
+                      {formatMinorCurrency(pos.totalCostMinor, pos.currency)}
                     </p>
-                  </div>
+                  </button>
 
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveFormula({
-                        formula: pos.formulas.marketValue,
-                        freshness: pos.quoteFreshness,
-                      })
+                      openPositionBreakdown(pos.symbol, 'marketValue')
                     }
                     className="shrink-0 text-right"
                   >
-                    <p className="text-base font-bold tabular-nums text-neutral-900 underline decoration-dotted dark:text-white">
+                    <p className="inline-flex items-center gap-0.5 text-base font-bold tabular-nums text-neutral-900 dark:text-white">
                       {pos.marketValueMinor !== null
-                        ? formatMinorCurrency(pos.marketValueMinor, pos.currency)
+                        ? formatMinorCurrency(
+                            pos.marketValueMinor,
+                            pos.currency,
+                          )
                         : '—'}
+                      <ChevronRight className="h-4 w-4 text-neutral-400" />
                     </p>
                     <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
                       {pos.priceDate
-                        ? `報價日 ${pos.priceDate} (${pos.marketPrice})`
-                        : '點擊檢視說明'}
+                        ? `報價 ${pos.marketPrice} (${pos.priceDate})`
+                        : '點擊檢視明細'}
                     </p>
                   </button>
                 </div>
 
-                {/* 可點擊展開公式的 4 項核心指標 */}
-                <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-neutral-100 pt-3 text-center text-[11px] dark:border-neutral-800">
+                {/* 可點擊展開公式的 5 項完整績效指標：未實現 / 已實現 / 股利 / 總報酬率 / XIRR */}
+                <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-neutral-100 pt-3 text-center text-[11px] sm:grid-cols-5 dark:border-neutral-800">
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveFormula({
-                        formula: pos.formulas.unrealizedPnl,
-                        freshness: pos.quoteFreshness,
-                      })
+                      openPositionBreakdown(pos.symbol, 'unrealizedPnl')
                     }
                     className="rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
                   >
-                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">未實現</p>
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                      未實現損益
+                    </p>
                     <p
                       className={cn(
                         'mt-0.5 font-bold tabular-nums',
@@ -404,10 +446,11 @@ export function InvestmentsPage() {
                       )}
                     >
                       {pos.unrealizedPnlMinor !== null
-                        ? formatMinorCurrency(pos.unrealizedPnlMinor, pos.currency, {
-                            showSign: true,
-                            showCurrencySymbol: false,
-                          })
+                        ? formatMinorCurrency(
+                            pos.unrealizedPnlMinor,
+                            pos.currency,
+                            { showSign: true, showCurrencySymbol: false },
+                          )
                         : '—'}
                     </p>
                   </button>
@@ -415,17 +458,25 @@ export function InvestmentsPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveFormula({
-                        formula: pos.formulas.totalReturn,
-                        freshness: pos.quoteFreshness,
-                      })
+                      openPositionBreakdown(pos.symbol, 'realizedPnl')
                     }
                     className="rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
                   >
-                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">累計股利</p>
-                    <p className="text-gain mt-0.5 font-bold tabular-nums">
-                      {formatMinorCurrency(pos.cashDividendsMinor, pos.currency, {
-                        showSign: pos.cashDividendsMinor > 0,
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                      已實現損益
+                    </p>
+                    <p
+                      className={cn(
+                        'mt-0.5 font-bold tabular-nums',
+                        pos.realizedPnlMinor > 0
+                          ? 'text-gain'
+                          : pos.realizedPnlMinor < 0
+                            ? 'text-loss'
+                            : 'text-neutral-600 dark:text-neutral-300',
+                      )}
+                    >
+                      {formatMinorCurrency(pos.realizedPnlMinor, pos.currency, {
+                        showSign: pos.realizedPnlMinor !== 0,
                         showCurrencySymbol: false,
                       })}
                     </p>
@@ -434,14 +485,42 @@ export function InvestmentsPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveFormula({
-                        formula: pos.formulas.totalReturn,
-                        freshness: pos.quoteFreshness,
-                      })
+                      openPositionBreakdown(pos.symbol, 'cashDividends')
                     }
                     className="rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
                   >
-                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">總報酬率</p>
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                      股利收入
+                    </p>
+                    <p
+                      className={cn(
+                        'mt-0.5 font-bold tabular-nums',
+                        pos.cashDividendsMinor > 0
+                          ? 'text-gain'
+                          : 'text-neutral-600 dark:text-neutral-300',
+                      )}
+                    >
+                      {formatMinorCurrency(
+                        pos.cashDividendsMinor,
+                        pos.currency,
+                        {
+                          showSign: pos.cashDividendsMinor > 0,
+                          showCurrencySymbol: false,
+                        },
+                      )}
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openPositionBreakdown(pos.symbol, 'totalReturn')
+                    }
+                    className="rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
+                  >
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                      總報酬率
+                    </p>
                     <p
                       className={cn(
                         'mt-0.5 font-bold tabular-nums',
@@ -458,15 +537,12 @@ export function InvestmentsPage() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setActiveFormula({
-                        formula: pos.formulas.xirr,
-                        freshness: pos.quoteFreshness,
-                      })
-                    }
-                    className="rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
+                    onClick={() => openPositionBreakdown(pos.symbol, 'xirr')}
+                    className="col-span-2 rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 sm:col-span-1 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
                   >
-                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">XIRR</p>
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                      年化 XIRR
+                    </p>
                     <p
                       className={cn(
                         'mt-0.5 font-bold tabular-nums',
@@ -550,9 +626,11 @@ export function InvestmentsPage() {
                       </div>
 
                       <span className="shrink-0 text-sm font-bold tabular-nums text-neutral-900 dark:text-white">
-                        {formatMinorCurrency(trade.netCashflowMinor, trade.currency, {
-                          showSign: true,
-                        })}
+                        {formatMinorCurrency(
+                          trade.netCashflowMinor,
+                          trade.currency,
+                          { showSign: true },
+                        )}
                       </span>
                     </button>
                   </li>
@@ -567,6 +645,12 @@ export function InvestmentsPage() {
         open={tradeSheetOpen}
         onOpenChange={setTradeSheetOpen}
         editingTrade={editingTrade}
+      />
+
+      <PositionBreakdownDrawer
+        position={activePositionDetail}
+        initialFocusKey={selectedPosition?.focusKey ?? 'unrealizedPnl'}
+        onClose={() => setSelectedPosition(null)}
       />
 
       <FormulaModalSheet

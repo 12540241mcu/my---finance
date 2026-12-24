@@ -3,7 +3,7 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
-import type { EpochMs, SnapshotDateKey } from '@/types/finance';
+import type { BudgetKey, EpochMs, SnapshotDateKey } from '@/types/finance';
 
 /** 集中管理所有 Firestore Collection / Document 路徑 */
 export const firestorePaths = {
@@ -21,6 +21,11 @@ export const firestorePaths = {
   allocationTargetDefault: (uid: string) => `users/${uid}/allocationTargets/default`,
   snapshots: (uid: string) => `users/${uid}/snapshots`,
   snapshotDoc: (uid: string, dateKey: SnapshotDateKey) => `users/${uid}/snapshots/${dateKey}`,
+  budgets: (uid: string) => `users/${uid}/budgets`,
+  budgetDoc: (uid: string, budgetKey: BudgetKey) => `users/${uid}/budgets/${budgetKey}`,
+  budgetDefault: (uid: string) => `users/${uid}/budgets/default`,
+  recurringRules: (uid: string) => `users/${uid}/recurringRules`,
+  recurringRuleDoc: (uid: string, ruleId: string) => `users/${uid}/recurringRules/${ruleId}`,
   marketPrices: () => 'marketPrices',
   marketPriceDoc: (symbol: string) => `marketPrices/${symbol}`,
   fxRates: () => 'fxRates',

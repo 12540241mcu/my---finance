@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  calculateRebalanceSimulation,
   calculateRebalanceSummary,
   DEFAULT_REBALANCE_THRESHOLD_BPS,
   validateAllocationTargets,
@@ -76,5 +77,69 @@ describe('allocation 資產配置檢核與再平衡試算', () => {
     );
 
     expect(result.hasAlert).toBe(false);
+  });
+
+  it('新增投入金額（只買不賣）優先補足低配類別，總買入嚴格等於加碼金額且零賣出', () => {
+    const sim = calculateRebalanceSimulation({
+      actualByClassTwd: {
+        tw_equity: 700000, // 70%（目標 60%，超配）
+        bond: 200000, // 20%（目標 30%，低配）
+        cash: 100000, // 10%（目標 10%）
+      },
+      targetDoc: {
+        items: [
+          { assetClass: 'tw_equity', label: '台股', targetBps: 6000 },
+          { assetClass: 'bond', label: '債券', targetBps: 3000 },
+          { assetClass: 'cash', label: '現金', targetBps: 1000 },
+        ],
+        rebalanceThresholdBps: DEFAULT_REBALANCE_THRESHOLD_BPS,
+      },
+      mode: 'contribution',
+      contributionTwd: 100000,
+      strategy: 'buy_only',
+    });
+
+    // 總資產 1,000,000 + 100,000 = 1,100,000
+    // 理想目標：tw_equity 660,000 (已有 700,000 -> 缺口 0)、bond 330,000 (缺口 130,000)、cash 110,000 (缺口 10,000)
+    // 總缺口 140,000 > 加碼 100,000 -> 按缺口比例分配 100,000，不賣出台股
+    expect(sim.projectedTotalTwd).toBe(1100000);
+    expect(sim.totalBuyTwd).toBe(100000);
+    expect(sim.totalSellTwd).toBe(0);
+
+    const tw = sim.buckets.find((b) => b.assetClass === 'tw_equity')!;
+    const bond = sim.buckets.find((b) => b.assetClass === 'bond')!;
+    const cash = sim.buckets.find((b) => b.assetClass === 'cash')!;
+
+    expect(tw.suggestedDeltaTwd).toBe(0);
+    expect(bond.suggestedDeltaTwd + cash.suggestedDeltaTwd).toBe(100000);
+    expect(bond.suggestedDeltaTwd).toBeGreaterThan(cash.suggestedDeltaTwd);
+    expect(tw.projectedBps).toBe(Math.round((700000 / 1100000) * 10000));
+  });
+
+  it('新增投入金額（完整再平衡）同步買賣使預估比例貼齊目標且無整數尾差', () => {
+    const sim = calculateRebalanceSimulation({
+      actualByClassTwd: {
+        tw_equity: 700000,
+        bond: 200000,
+        cash: 100000,
+      },
+      targetDoc: {
+        items: [
+          { assetClass: 'tw_equity', label: '台股', targetBps: 3333 },
+          { assetClass: 'bond', label: '債券', targetBps: 3333 },
+          { assetClass: 'cash', label: '現金', targetBps: 3334 },
+        ],
+        rebalanceThresholdBps: DEFAULT_REBALANCE_THRESHOLD_BPS,
+      },
+      mode: 'contribution',
+      contributionTwd: 50000,
+      strategy: 'full_rebalance',
+    });
+
+    expect(sim.projectedTotalTwd).toBe(1050000);
+    const sumProjected = sim.buckets.reduce((s, b) => s + b.projectedValueTwd, 0);
+    expect(sumProjected).toBe(1050000);
+    expect(sim.totalBuyTwd - sim.totalSellTwd).toBe(50000);
+    expect(sim.projectedHasAlert).toBe(false);
   });
 });

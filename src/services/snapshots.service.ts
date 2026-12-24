@@ -136,12 +136,19 @@ export function useAutoDailySnapshot(
 
 export interface MonthOverMonthDelta {
   deltaTwd: MinorUnit;
+  /** 當基準快照淨資產為 0 時回傳 null，避免產生 Infinity / NaN 或誤報 0% */
   deltaRate: number | null;
   referenceDate: IsoDateString;
+  baselineNetWorthTwd: MinorUnit;
+  /** 基準快照距今天數 */
+  daysAgo: number;
+  /** 是否為約一個月前（>= 25 天）之快照；false 表示僅有近期／前一日快照 */
+  isMonthSpan: boolean;
 }
 
 /**
  * 尋找距離 30 天前最近的一筆歷史快照，計算「較上月變化」。
+ * 若尚無今日以前的歷史快照，回傳 null（由 UI 顯示清楚提示而非誤報 0% 或 NaN）。
  */
 export function calculateNetWorthMomDelta(
   snapshots: readonly NetWorthSnapshot[],
@@ -150,7 +157,7 @@ export function calculateNetWorthMomDelta(
 ): MonthOverMonthDelta | null {
   if (snapshots.length === 0) return null;
 
-  // 找距離今日 >= 25 天且最接近 30 天前的快照；若尚無 30 天資料則退而求其次找最早的非今日快照
+  // 找距離今日最接近 30 天前的非今日快照；若尚無 30 天資料則退而求其次找最早的非今日快照
   const nonToday = snapshots.filter((s) => s.date < todayIso);
   if (nonToday.length === 0) return null;
 
@@ -165,6 +172,7 @@ export function calculateNetWorthMomDelta(
     }
   }
 
+  const daysAgo = daysBetweenIsoDates(baseline.date, todayIso);
   const deltaTwd = currentNetWorthTwd - baseline.netWorthTwd;
   const deltaRate =
     baseline.netWorthTwd !== 0 ? deltaTwd / Math.abs(baseline.netWorthTwd) : null;
@@ -173,5 +181,8 @@ export function calculateNetWorthMomDelta(
     deltaTwd,
     deltaRate,
     referenceDate: baseline.date,
+    baselineNetWorthTwd: baseline.netWorthTwd,
+    daysAgo,
+    isMonthSpan: daysAgo >= 25,
   };
 }

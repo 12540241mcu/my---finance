@@ -126,7 +126,11 @@ export function AllocationTargetSheet({
     }
   };
 
-  const remainingPct = ((TARGET_TOTAL_BPS - validation.totalBps) / 100).toFixed(1);
+  const diffBps = TARGET_TOTAL_BPS - validation.totalBps;
+  const remainingLabel =
+    diffBps > 0
+      ? `尚差 ${(diffBps / 100).toFixed(1)}%（需為 100%）`
+      : `超出 ${(Math.abs(diffBps) / 100).toFixed(1)}%（需為 100%）`;
 
   return (
     <ModalSheet
@@ -148,9 +152,7 @@ export function AllocationTargetSheet({
             目前總和：{(validation.totalBps / 100).toFixed(1)}%
           </span>
           <span>
-            {validation.valid
-              ? '已達 100%，可儲存'
-              : `尚差 ${remainingPct}%（需為 100%）`}
+            {validation.valid ? '已達 100%，可儲存' : remainingLabel}
           </span>
         </div>
 
@@ -208,7 +210,7 @@ export function AllocationTargetSheet({
                   }
                   className="w-full rounded-xl border border-neutral-200 bg-white py-2 pr-7 pl-2.5 text-right text-sm font-semibold tabular-nums outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                 />
-                <span className="pointer-events-none absolute top-1/2 right-2.5 -tranneutral-y-1/2 text-xs text-neutral-400">
+                <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-neutral-400">
                   %
                 </span>
               </div>

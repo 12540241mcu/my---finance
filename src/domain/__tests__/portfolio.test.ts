@@ -96,7 +96,32 @@ describe('portfolio F5 投資績效計算（平均成本法、部分賣出、股
     expect(summary.totalReturnMinor).toBe(54400);
     expect(summary.totalReturnRate!).toBeCloseTo(54400 / 220313, 5);
     expect(summary.quoteFreshness).toBe('fresh');
+    expect(summary.marketSource).toBe('TWSE');
     expect(summary.formulas.marketValue.asOfDate).toBe('2026-01-02');
+
+    // 驗證含手續費與證交稅之完整成本明細與所有 7 組公式皆可追溯
+    expect(summary.costBreakdown).toEqual({
+      buyGrossMinor: 220000,
+      buyFeeMinor: 313,
+      buyTaxMinor: 0,
+      totalBuyCostMinor: 220313,
+      sellGrossMinor: 65000,
+      sellFeeMinor: 92,
+      sellTaxMinor: 195,
+      totalSellNetMinor: 64713,
+      soldCostBasisMinor: 55078,
+      dividendGrossMinor: 0,
+      dividendFeeMinor: 0,
+      dividendTaxMinor: 0,
+      stockDividendShares: 0,
+      tradeCount: 3,
+    });
+    expect(summary.realizedEvents[0].feeMinor).toBe(92);
+    expect(summary.realizedEvents[0].taxMinor).toBe(195);
+    expect(summary.formulas.realizedPnl.substituted).toContain('NT$9,635');
+    expect(summary.formulas.unrealizedPnl.substituted).toContain('NT$44,765');
+    expect(summary.formulas.xirr.substituted).toContain('2025-01-02');
+    expect(summary.xirrCashFlows).toHaveLength(4); // 2 buy + 1 sell + 1 terminal MV
 
     // 驗證 XIRR 符合折現淨現值為 0（誤差 < 0.01 個百分點）
     expect(summary.xirr).not.toBeNull();

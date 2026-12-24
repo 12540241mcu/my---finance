@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { CategoriesPage } from '@/features/categories/CategoriesPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage';
+import { RecurringRulesPage } from '@/features/recurring/RecurringRulesPage';
 import { MorePage } from '@/features/settings/MorePage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 
@@ -38,6 +39,7 @@ function AuthenticatedRoutes() {
         <Route path="/investments" element={<InvestmentsPage />} />
         <Route path="/more" element={<MorePage />} />
         <Route path="/categories" element={<CategoriesPage />} />
+        <Route path="/recurring" element={<RecurringRulesPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -30,6 +30,8 @@ const USER_SUBCOLLECTIONS = [
   'assets',
   'allocationTargets',
   'snapshots',
+  'budgets',
+  'recurringRules',
 ] as const;
 
 /** 遞迴將 Firestore Timestamp 轉為 ISO 字串，方便完整 JSON 備份 */

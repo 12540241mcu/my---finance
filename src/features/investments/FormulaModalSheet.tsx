@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import type { FormulaBreakdown, QuoteFreshnessStatus } from '@/types/finance';
 
@@ -21,16 +22,28 @@ export function FormulaModalSheet({
         if (!open) onClose();
       }}
       title={formula.title}
-      description="所有投資績效皆由交易紀錄計算，無手動修改"
+      description="所有投資績效皆由交易紀錄即時演算，無手動修改"
     >
       <div className="space-y-4">
-        <div className="rounded-xl bg-neutral-100 px-3.5 py-3 dark:bg-neutral-800">
-          <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-            計算公式
-          </p>
-          <p className="mt-1 font-mono text-xs font-semibold text-neutral-900 dark:text-white">
-            {formula.formula}
-          </p>
+        <div className="space-y-2 rounded-xl bg-neutral-100 px-3.5 py-3 dark:bg-neutral-800">
+          <div>
+            <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+              計算公式
+            </p>
+            <p className="mt-1 font-mono text-xs font-semibold text-neutral-900 dark:text-white">
+              {formula.formula}
+            </p>
+          </div>
+          {formula.substituted && (
+            <div className="border-t border-neutral-200/80 pt-2 dark:border-neutral-700">
+              <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                代入數值
+              </p>
+              <p className="mt-1 font-mono text-xs tabular-nums text-neutral-800 dark:text-neutral-100">
+                {formula.substituted}
+              </p>
+            </div>
+          )}
         </div>
 
         <dl className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
@@ -39,14 +52,18 @@ export function FormulaModalSheet({
               key={item.label}
               className="flex items-center justify-between px-3.5 py-2.5 text-xs"
             >
-              <dt className="text-neutral-500 dark:text-neutral-400">{item.label}</dt>
+              <dt className="text-neutral-500 dark:text-neutral-400">
+                {item.label}
+              </dt>
               <dd className="font-semibold tabular-nums text-neutral-900 dark:text-white">
                 {item.value}
               </dd>
             </div>
           ))}
           <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
-            <dt className="text-neutral-500 dark:text-neutral-400">報價／資料基準日</dt>
+            <dt className="text-neutral-500 dark:text-neutral-400">
+              報價／資料基準日
+            </dt>
             <dd className="font-semibold tabular-nums text-neutral-900 dark:text-white">
               {formula.asOfDate ?? '尚無報價資料'}
             </dd>
@@ -65,6 +82,11 @@ export function FormulaModalSheet({
             00679B.TWO），下次排程將自動同步。
           </p>
         )}
+
+        <p className="flex items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+          報酬率與損益由原始交易自動計算，不可手動修改。
+        </p>
       </div>
     </ModalSheet>
   );

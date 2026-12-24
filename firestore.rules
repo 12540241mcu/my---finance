@@ -51,6 +51,10 @@ service cloud.firestore {
       return val is string && val.matches('^\\d{4}-\\d{2}$');
     }
 
+    function isYyyymm(val) {
+      return val is string && val.matches('^\\d{6}$');
+    }
+
     function isYyyymmdd(val) {
       return val is string && val.matches('^\\d{8}$');
     }
@@ -352,6 +356,87 @@ service cloud.firestore {
         allow read: if isOwner(uid);
         allow create: if isOwner(uid) && isValidSnapshot(request.resource.data, true);
         allow update: if isOwner(uid) && isValidSnapshot(request.resource.data, false);
+        allow delete: if isOwner(uid);
+      }
+
+      // -----------------------------------------------------------------------
+      // 收支預算：users/{uid}/budgets/{yyyymm}（以及預設模板 budgets/default）
+      // 金額皆為 TWD 整數最小單位（元）
+      // -----------------------------------------------------------------------
+      match /budgets/{budgetId} {
+        function isValidBudget(data, isCreate) {
+          let idValid = budgetId == 'default' || isYyyymm(budgetId);
+          let monthFieldValid = budgetId == 'default'
+            ? (!('monthKey' in data) || data.monthKey == null)
+            : (('monthKey' in data)
+              && isMonthKey(data.monthKey)
+              && (data.monthKey[0:4] + data.monthKey[5:7] == budgetId));
+
+          return idValid
+            && monthFieldValid
+            && data.keys().hasAll([
+              'budgetKey', 'currency', 'totalBudgetMinor', 'categoryBudgets',
+              'createdAt', 'updatedAt'
+            ])
+            && data.keys().hasOnly([
+              'budgetKey', 'monthKey', 'currency', 'totalBudgetMinor', 'categoryBudgets',
+              'createdAt', 'updatedAt'
+            ])
+            && data.budgetKey == budgetId
+            && data.currency == 'TWD'
+            && isNonNegInt(data.totalBudgetMinor)
+            && data.categoryBudgets is map
+            && data.categoryBudgets.size() <= 100
+            && hasValidTimestamps(data, isCreate);
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidBudget(request.resource.data, true);
+        allow update: if isOwner(uid) && isValidBudget(request.resource.data, false);
+        allow delete: if isOwner(uid);
+      }
+
+      // -----------------------------------------------------------------------
+      // 週期性收支規則：users/{uid}/recurringRules/{ruleId}
+      // -----------------------------------------------------------------------
+      match /recurringRules/{ruleId} {
+        function isValidRecurringRule(data, isCreate) {
+          let baseValid = data.keys().hasAll([
+              'title', 'type', 'amountMinor', 'currency',
+              'categoryId', 'accountId', 'frequency',
+              'dayOfMonth', 'dayOfWeek', 'startDate', 'endDate',
+              'isActive', 'lastGeneratedDate', 'createdAt', 'updatedAt'
+            ])
+            && data.keys().hasOnly([
+              'title', 'type', 'amountMinor', 'currency',
+              'categoryId', 'accountId', 'frequency',
+              'dayOfMonth', 'dayOfWeek', 'startDate', 'endDate',
+              'isActive', 'lastGeneratedDate', 'note', 'createdAt', 'updatedAt'
+            ])
+            && isNonEmptyString(data.title, 80)
+            && data.type in ['expense', 'income']
+            && isPosInt(data.amountMinor)
+            && isCurrency(data.currency)
+            && isNonEmptyString(data.categoryId, 128)
+            && isNonEmptyString(data.accountId, 128)
+            && data.frequency in ['monthly', 'weekly']
+            && isIsoDate(data.startDate)
+            && (data.endDate == null || (isIsoDate(data.endDate) && data.endDate >= data.startDate))
+            && data.isActive is bool
+            && (data.lastGeneratedDate == null || isIsoDate(data.lastGeneratedDate))
+            && isOptionalString(data, 'note', 500)
+            && hasValidTimestamps(data, isCreate);
+
+          let scheduleValid = data.frequency == 'monthly'
+            ? (isInt(data.dayOfMonth) && data.dayOfMonth >= 1 && data.dayOfMonth <= 31 && data.dayOfWeek == null)
+            : (isInt(data.dayOfWeek) && data.dayOfWeek >= 0 && data.dayOfWeek <= 6 && data.dayOfMonth == null);
+
+          return baseValid && scheduleValid;
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidRecurringRule(request.resource.data, true);
+        allow update: if isOwner(uid) && isValidRecurringRule(request.resource.data, false);
         allow delete: if isOwner(uid);
       }
     }

@@ -31,6 +31,9 @@ export type MonthKey = `${number}-${number}` | string;
 /** 快照文件 ID：YYYYMMDD */
 export type SnapshotDateKey = string;
 
+/** 預算文件 ID：YYYYMM（或 'default' 作為每月預設模板） */
+export type BudgetKey = string;
+
 export type CurrencyCode = 'TWD' | 'USD' | 'JPY' | 'EUR' | 'HKD' | 'GBP' | 'CNY';
 
 export const CURRENCY_MINOR_UNIT_EXPONENT: Record<CurrencyCode, number> = {
@@ -344,6 +347,37 @@ export interface RebalanceSummary {
   buckets: AllocationBucketSummary[];
 }
 
+export type RebalanceSimulationMode = 'existing' | 'contribution';
+
+/** 加碼再平衡策略：buy_only（只買不賣，優先補足低配）| full_rebalance（允許買賣以完全對齊目標） */
+export type ContributionRebalanceStrategy = 'buy_only' | 'full_rebalance';
+
+export interface RebalanceSimulationBucket extends AllocationBucketSummary {
+  /** 預覽試算建議買入（正）或賣出（負）金額（TWD 整數元） */
+  suggestedDeltaTwd: MinorUnit;
+  /** 試算調整後該類別預估金額（TWD 整數元） */
+  projectedValueTwd: MinorUnit;
+  /** 試算調整後預估佔比（基點，10000 = 100%） */
+  projectedBps: BasisPoints;
+  /** 試算調整後預估偏離（projectedBps - targetBps） */
+  projectedDriftBps: BasisPoints;
+  projectedIsOverThreshold: boolean;
+}
+
+export interface RebalanceSimulationResult {
+  mode: RebalanceSimulationMode;
+  strategy: ContributionRebalanceStrategy;
+  currentTotalTwd: MinorUnit;
+  contributionTwd: MinorUnit;
+  projectedTotalTwd: MinorUnit;
+  totalBuyTwd: MinorUnit;
+  totalSellTwd: MinorUnit;
+  thresholdBps: BasisPoints;
+  hasAlert: boolean;
+  projectedHasAlert: boolean;
+  buckets: RebalanceSimulationBucket[];
+}
+
 // =============================================================================
 // 9. 每日淨值快照（F2）：users/{uid}/snapshots/{yyyymmdd}
 // =============================================================================
@@ -400,6 +434,8 @@ export type QuoteFreshnessStatus = 'fresh' | 'stale' | 'missing';
 export interface FormulaBreakdown {
   title: string;
   formula: string;
+  /** 實際代入當前數值後的算式（確保 100% 可追溯） */
+  substituted?: string;
   inputs: Array<{ label: string; value: string }>;
   asOfDate?: IsoDateString | null;
 }
@@ -408,6 +444,8 @@ export interface XirrCashFlow {
   date: IsoDateString;
   /** 投資人視角現金流：投入為負、領回／配息／期末市值為正 */
   amountMinor: MinorUnit;
+  /** 現金流來源說明（如：買進、賣出、現金股利、期末市值估值） */
+  label?: string;
 }
 
 export interface RealizedGainEvent {
@@ -415,10 +453,43 @@ export interface RealizedGainEvent {
   tradeDate: IsoDateString;
   symbol: string;
   quantitySold: number;
+  grossAmountMinor: MinorUnit;
+  feeMinor: MinorUnit;
+  taxMinor: MinorUnit;
+  avgCostPerShareAtSale: number;
   proceedsNetMinor: MinorUnit;
   costBasisMinor: MinorUnit;
   realizedPnlMinor: MinorUnit;
 }
+
+export interface PositionCostBreakdown {
+  buyGrossMinor: MinorUnit;
+  buyFeeMinor: MinorUnit;
+  buyTaxMinor: MinorUnit;
+  /** 累計投入總成本（含買進手續費、稅費及配股額外費用） */
+  totalBuyCostMinor: MinorUnit;
+  sellGrossMinor: MinorUnit;
+  sellFeeMinor: MinorUnit;
+  sellTaxMinor: MinorUnit;
+  /** 累計賣出淨實收（成交價金 − 手續費 − 證交稅） */
+  totalSellNetMinor: MinorUnit;
+  /** 累計已賣出結轉之平均成本 */
+  soldCostBasisMinor: MinorUnit;
+  dividendGrossMinor: MinorUnit;
+  dividendFeeMinor: MinorUnit;
+  dividendTaxMinor: MinorUnit;
+  stockDividendShares: number;
+  tradeCount: number;
+}
+
+export type PositionFormulaKey =
+  | 'unrealizedPnl'
+  | 'realizedPnl'
+  | 'cashDividends'
+  | 'totalReturn'
+  | 'xirr'
+  | 'avgCost'
+  | 'marketValue';
 
 export interface PositionSummary {
   symbol: string;
@@ -433,6 +504,7 @@ export interface PositionSummary {
   /** 最新報價資訊 */
   marketPrice: number | null;
   priceDate: IsoDateString | null;
+  marketSource: string | null;
   quoteFreshness: QuoteFreshnessStatus;
   /** 最新市值（整數最小單位；無報價時為 null） */
   marketValueMinor: MinorUnit | null;
@@ -448,8 +520,14 @@ export interface PositionSummary {
   totalReturnRate: number | null;
   /** 資金加權年化報酬率 XIRR（小數；無法收斂或不足兩筆正負現金流時為 null） */
   xirr: number | null;
+  /** 含手續費與證交稅之完整成本明細 */
+  costBreakdown: PositionCostBreakdown;
+  /** 逐筆賣出之已實現損益結算明細 */
+  realizedEvents: RealizedGainEvent[];
+  /** 用於求解 XIRR 的完整現金流時間序列（含期末估值） */
+  xirrCashFlows: XirrCashFlow[];
   /** 可展開檢視的計算公式明細 */
-  formulas: Record<string, FormulaBreakdown>;
+  formulas: Record<PositionFormulaKey, FormulaBreakdown>;
 }
 
 export interface PortfolioMetrics {
@@ -465,4 +543,134 @@ export interface PortfolioMetrics {
   xirr: number | null;
   positions: PositionSummary[];
   hasStaleQuotes: boolean;
+}
+
+// =============================================================================
+// 12. 上月對比（Month-over-Month Comparison）
+// =============================================================================
+
+export interface MetricMomComparison {
+  currentMinor: MinorUnit;
+  previousMinor: MinorUnit;
+  /** currentMinor - previousMinor */
+  deltaMinor: MinorUnit;
+  /**
+   * 增減比例（小數，例如 0.15 代表 +15%）。
+   * 當 previousMinor === 0 時為 null，避免產生 Infinity / NaN 或誤報 0%。
+   */
+  deltaRate: number | null;
+}
+
+export interface CategoryExpenseMomItem {
+  categoryId: string;
+  currentMinor: MinorUnit;
+  previousMinor: MinorUnit;
+  deltaMinor: MinorUnit;
+  /** 當 previousMinor === 0 時為 null（代表上月無此類別支出） */
+  deltaRate: number | null;
+  currentCount: number;
+  previousCount: number;
+}
+
+export interface MonthlyCashflowComparison {
+  currentMonthKey: MonthKey;
+  previousMonthKey: MonthKey;
+  /** 上月是否至少有任一筆收入或支出（排除轉帳／調整） */
+  hasPreviousMonthData: boolean;
+  income: MetricMomComparison;
+  expense: MetricMomComparison;
+  netCashflow: MetricMomComparison;
+  /** 支出類別月增減明細（依本月金額高→低，再依絕對變動額高→低排序） */
+  expenseCategoryChanges: CategoryExpenseMomItem[];
+}
+
+// =============================================================================
+// 13. 收支預算（Budget Progress）：users/{uid}/budgets/{yyyymm}
+// =============================================================================
+
+export interface MonthlyBudgetDoc extends Timestamps {
+  /** 文件 ID：YYYYMM 或 'default' */
+  id: BudgetKey;
+  budgetKey: BudgetKey;
+  /** 對應月份 YYYY-MM；預設模板（default）為 null */
+  monthKey: MonthKey | null;
+  currency: 'TWD';
+  /** 每月總預算（TWD 整數元；0 代表尚未設定總預算上限） */
+  totalBudgetMinor: MinorUnit;
+  /** 各支出分類預算上限（key = categoryId, value = TWD 正整數元） */
+  categoryBudgets: Record<string, MinorUnit>;
+}
+
+/** 預算使用狀態：normal (<80%) | warning (80%~<100%) | exceeded (>=100%) | unset (未設上限) */
+export type BudgetStatus = 'normal' | 'warning' | 'exceeded' | 'unset';
+
+export interface BudgetProgressItem {
+  /** 'total' 代表月總預算，其餘為 categoryId */
+  key: string;
+  limitMinor: MinorUnit;
+  spentMinor: MinorUnit;
+  /** limitMinor - spentMinor（負數代表超支金額） */
+  remainingMinor: MinorUnit;
+  /** 使用百分比（基點，8000 = 80.0%，10000 = 100.0%，超過 100% 如實反映） */
+  usageBps: BasisPoints;
+  status: BudgetStatus;
+}
+
+export interface MonthlyBudgetProgress {
+  monthKey: MonthKey;
+  /** 預算來源：month（當月專屬）、default（套用預設模板）、none（尚未設定） */
+  source: 'month' | 'default' | 'none';
+  hasAnyBudget: boolean;
+  total: BudgetProgressItem;
+  categories: BudgetProgressItem[];
+  warningCategoryIds: string[];
+  exceededCategoryIds: string[];
+}
+
+// =============================================================================
+// 14. 週期性收支規則（Recurring Transactions）：users/{uid}/recurringRules/{ruleId}
+// =============================================================================
+
+export type RecurringFrequency = 'monthly' | 'weekly';
+
+/** 星期幾：0 = 週日, 1 = 週一, ..., 6 = 週六 */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface RecurringRule extends Timestamps {
+  id: string;
+  title: string;
+  type: 'expense' | 'income';
+  /** 金額（整數最小單位，依所屬帳戶幣別） */
+  amountMinor: MinorUnit;
+  currency: CurrencyCode;
+  categoryId: string;
+  accountId: string;
+  frequency: RecurringFrequency;
+  /** 每月扣款／入帳日（1~31；frequency === 'monthly' 時必填） */
+  dayOfMonth: number | null;
+  /** 每週扣款／入帳星期（0~6；frequency === 'weekly' 時必填） */
+  dayOfWeek: Weekday | null;
+  /** 規則起始日（YYYY-MM-DD，含當日） */
+  startDate: IsoDateString;
+  /** 規則結束日（YYYY-MM-DD，含當日；null 表示持續執行） */
+  endDate: IsoDateString | null;
+  isActive: boolean;
+  /** 上次已產生入帳的期別日期（YYYY-MM-DD；null 表示尚未產生） */
+  lastGeneratedDate: IsoDateString | null;
+  note?: string | null;
+}
+
+export interface DueRecurringOccurrence {
+  rule: RecurringRule;
+  /** 應入帳日期 YYYY-MM-DD */
+  dueDate: IsoDateString;
+  /** 確定性交易文件 ID（rec_{ruleId}_{yyyymmdd}），確保冪等防重複 */
+  deterministicTxId: string;
+}
+
+export interface DueRecurringSummary {
+  asOfDate: IsoDateString;
+  items: DueRecurringOccurrence[];
+  totalCount: number;
+  ruleCount: number;
 }

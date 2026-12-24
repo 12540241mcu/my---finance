@@ -1,13 +1,16 @@
-import { convertToTwd } from '@/domain/money';
+import { assertIntegerMinor, convertToTwd } from '@/domain/money';
 import type {
   Account,
   AccountBalanceSummary,
   AssetClass,
+  CategoryExpenseMomItem,
   FxRateDoc,
   IsoDateString,
   ManualAsset,
+  MetricMomComparison,
   MinorUnit,
   MonthKey,
+  MonthlyCashflowComparison,
   Transaction,
 } from '@/types/finance';
 
@@ -239,5 +242,93 @@ export function calculateMonthlyCashflow(
     netCashflowTwd: incomeTwd - expenseTwd,
     expenseByCategory: buildRank(expenseMap, expenseTwd),
     incomeByCategory: buildRank(incomeMap, incomeTwd),
+  };
+}
+
+/**
+ * 計算單一金額指標的月增減（MoM）。
+ * 當上期基準為 0 時，deltaRate 回傳 null，避免出現 Infinity / NaN 或誤報 0%。
+ */
+export function calculateMetricMom(
+  currentMinor: MinorUnit,
+  previousMinor: MinorUnit,
+): MetricMomComparison {
+  assertIntegerMinor(currentMinor, 'currentMinor');
+  assertIntegerMinor(previousMinor, 'previousMinor');
+
+  const deltaMinor = currentMinor - previousMinor;
+  const deltaRate =
+    previousMinor !== 0 ? deltaMinor / Math.abs(previousMinor) : null;
+
+  return {
+    currentMinor,
+    previousMinor,
+    deltaMinor,
+    deltaRate,
+  };
+}
+
+/**
+ * 計算本月與上月（YYYY-MM - 1）的收支、結餘及主要支出類別月增減變化。
+ */
+export function calculateMonthlyCashflowComparison(
+  current: MonthlyCashflowSummary,
+  previous: MonthlyCashflowSummary,
+): MonthlyCashflowComparison {
+  const hasPreviousMonthData =
+    previous.incomeByCategory.length > 0 || previous.expenseByCategory.length > 0;
+
+  const curExpMap = new Map(
+    current.expenseByCategory.map((item) => [item.categoryId, item]),
+  );
+  const prevExpMap = new Map(
+    previous.expenseByCategory.map((item) => [item.categoryId, item]),
+  );
+
+  const allCategoryIds = new Set<string>([
+    ...curExpMap.keys(),
+    ...prevExpMap.keys(),
+  ]);
+
+  const expenseCategoryChanges: CategoryExpenseMomItem[] = Array.from(
+    allCategoryIds,
+  )
+    .map((categoryId) => {
+      const cur = curExpMap.get(categoryId);
+      const prev = prevExpMap.get(categoryId);
+      const currentMinor = cur?.amountTwd ?? 0;
+      const previousMinor = prev?.amountTwd ?? 0;
+      const deltaMinor = currentMinor - previousMinor;
+      const deltaRate =
+        previousMinor > 0 ? deltaMinor / previousMinor : null;
+
+      return {
+        categoryId,
+        currentMinor,
+        previousMinor,
+        deltaMinor,
+        deltaRate,
+        currentCount: cur?.count ?? 0,
+        previousCount: prev?.count ?? 0,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.currentMinor - a.currentMinor ||
+        Math.abs(b.deltaMinor) - Math.abs(a.deltaMinor) ||
+        a.categoryId.localeCompare(b.categoryId),
+    );
+
+  return {
+    currentMonthKey: current.monthKey,
+    previousMonthKey: previous.monthKey,
+    hasPreviousMonthData,
+    income: calculateMetricMom(current.incomeTwd, previous.incomeTwd),
+    expense: calculateMetricMom(current.expenseTwd, previous.expenseTwd),
+    netCashflow: calculateMetricMom(
+      current.netCashflowTwd,
+      previous.netCashflowTwd,
+    ),
+    expenseCategoryChanges,
   };
 }

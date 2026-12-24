@@ -7,6 +7,7 @@ import {
   FileSpreadsheet,
   LogOut,
   Palette,
+  Repeat,
   ShieldAlert,
   Tags,
   Trash2,
@@ -107,7 +108,27 @@ export function MorePage() {
       </section>
 
       {/* 功能入口 */}
-      <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#141414]">
+      <section className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-[#141414]">
+        <Link
+          to="/recurring"
+          className="flex items-center justify-between px-4 py-3.5 transition hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
+        >
+          <div className="flex items-center gap-3">
+            <span className="rounded-xl bg-neutral-100 p-2 text-neutral-900 dark:bg-neutral-800 dark:text-white">
+              <Repeat className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-neutral-900 dark:text-white">
+                週期性收支管理
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                設定房租、薪資、訂閱等每月／每週固定帳目與自動入帳
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-neutral-400" />
+        </Link>
+
         <Link
           to="/categories"
           className="flex items-center justify-between px-4 py-3.5 transition hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
@@ -265,7 +286,7 @@ export function MorePage() {
           帳號與資料刪除
         </div>
         <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
-          永久刪除你的 WealthNote 帳號及 Firestore 雲端所有個人資料（帳戶、分類、記帳、投資、手動資產、配置目標與淨值快照）。此操作無法復原，建議先下載
+          永久刪除你的 WealthNote 帳號及 Firestore 雲端所有個人資料（帳戶、分類、記帳、預算、週期規則、投資、手動資產、配置目標與淨值快照）。此操作無法復原，建議先下載
           JSON 備份。
         </p>
         <button
