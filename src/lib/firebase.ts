@@ -18,27 +18,36 @@ interface FirebaseEnvConfig {
   appId: string;
 }
 
+/**
+ * Firebase Web App 公開客戶端識別設定（非機密金鑰；實際資料安全由 Firestore Security Rules 與 Google Auth 保護）。
+ * 優先讀取 Vite 環境變數（.env.local / GitHub Actions Variables），未設定時自動回退至本專案預設設定，避免 GitHub Pages 空白頁。
+ */
+const DEFAULT_PUBLIC_FIREBASE_CONFIG: FirebaseEnvConfig = {
+  apiKey: 'AIzaSyCzZtzFJ79c1076hN-vjzLSY72X4b2c7Js',
+  authDomain: 'my-finance-3f91b.firebaseapp.com',
+  projectId: 'my-finance-3f91b',
+  storageBucket: 'my-finance-3f91b.firebasestorage.app',
+  messagingSenderId: '642540245814',
+  appId: '1:642540245814:web:402b0c35f346216beb9997',
+};
+
 function readFirebaseConfig(): FirebaseEnvConfig {
-  const config: FirebaseEnvConfig = {
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY ?? '',
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ?? '',
-    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '',
-    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? '',
-    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '',
-    appId: import.meta.env.VITE_FIREBASE_APP_ID ?? '',
+  return {
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY || DEFAULT_PUBLIC_FIREBASE_CONFIG.apiKey,
+    authDomain:
+      import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
+      DEFAULT_PUBLIC_FIREBASE_CONFIG.authDomain,
+    projectId:
+      import.meta.env.VITE_FIREBASE_PROJECT_ID ||
+      DEFAULT_PUBLIC_FIREBASE_CONFIG.projectId,
+    storageBucket:
+      import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ||
+      DEFAULT_PUBLIC_FIREBASE_CONFIG.storageBucket,
+    messagingSenderId:
+      import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ||
+      DEFAULT_PUBLIC_FIREBASE_CONFIG.messagingSenderId,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID || DEFAULT_PUBLIC_FIREBASE_CONFIG.appId,
   };
-
-  const missing = Object.entries(config)
-    .filter(([, value]) => !value)
-    .map(([key]) => key);
-
-  if (missing.length > 0) {
-    throw new Error(
-      `缺少 Firebase 環境變數（${missing.join(', ')}）。請確認已建立 .env.local 並填入 VITE_FIREBASE_* 設定。`,
-    );
-  }
-
-  return config;
 }
 
 let cachedApp: FirebaseApp | null = null;
