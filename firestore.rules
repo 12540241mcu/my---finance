@@ -1,0 +1,364 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // 共用驗證輔助函式
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isInt(val) {
+      return val is int;
+    }
+
+    function isNonNegInt(val) {
+      return val is int && val >= 0;
+    }
+
+    function isPosInt(val) {
+      return val is int && val > 0;
+    }
+
+    function isPosNumber(val) {
+      return (val is int || val is float) && val > 0;
+    }
+
+    function isCurrency(val) {
+      return val in ['TWD', 'USD', 'JPY', 'EUR', 'HKD', 'GBP', 'CNY'];
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isMonthKey(val) {
+      return val is string && val.matches('^\\d{4}-\\d{2}$');
+    }
+
+    function isYyyymmdd(val) {
+      return val is string && val.matches('^\\d{8}$');
+    }
+
+    function isAssetClass(val) {
+      return val in ['cash', 'tw_equity', 'us_equity', 'bond', 'etf', 'fund', 'fx', 'real_estate', 'other'];
+    }
+
+    function isHorizon(val) {
+      return val in ['short', 'medium', 'long'];
+    }
+
+    function isAccountType(val) {
+      return val in [
+        'cash',
+        'checking',
+        'savings',
+        'fixed_deposit',
+        'foreign_currency',
+        'stock',
+        'etf',
+        'fund',
+        'credit_card',
+        'loan',
+        'other_asset',
+        'other_liability'
+      ];
+    }
+
+    function hasValidTimestamps(data, isCreate) {
+      return data.updatedAt is timestamp
+        && (isCreate
+          ? data.createdAt is timestamp
+          : data.createdAt == resource.data.createdAt);
+    }
+
+    // =========================================================================
+    // 公開唯讀集合：市場收盤價與匯率（僅 GitHub Actions Admin SDK 可寫入）
+    // =========================================================================
+
+    match /marketPrices/{symbol} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /fxRates/{pair} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // 個人資料根節點：users/{uid}
+    // =========================================================================
+
+    match /users/{uid} {
+      function isValidUserProfile(data, isCreate) {
+        return data.keys().hasAll(['displayName', 'baseCurrency', 'settings', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['displayName', 'email', 'baseCurrency', 'settings', 'createdAt', 'updatedAt'])
+          && isNonEmptyString(data.displayName, 80)
+          && isOptionalString(data, 'email', 254)
+          && data.baseCurrency == 'TWD'
+          && data.settings is map
+          && data.settings.theme in ['system', 'light', 'dark']
+          && data.settings.stockColorScheme in ['tw', 'us']
+          && isInt(data.settings.rebalanceThresholdBps)
+          && data.settings.rebalanceThresholdBps >= 50
+          && data.settings.rebalanceThresholdBps <= 5000
+          && isOptionalString(data.settings, 'lastUsedAccountId', 128)
+          && hasValidTimestamps(data, isCreate);
+      }
+
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUserProfile(request.resource.data, true);
+      allow update: if isOwner(uid) && isValidUserProfile(request.resource.data, false);
+      allow delete: if isOwner(uid);
+
+      // -----------------------------------------------------------------------
+      // F3 帳戶：users/{uid}/accounts/{accountId}
+      // -----------------------------------------------------------------------
+      match /accounts/{accountId} {
+        function isValidAccount(data, isCreate) {
+          return data.keys().hasAll([
+              'name', 'type', 'currency', 'initialBalanceMinor',
+              'includeInNetWorth', 'horizon', 'assetClass',
+              'sortOrder', 'isArchived', 'createdAt', 'updatedAt'
+            ])
+            && isNonEmptyString(data.name, 60)
+            && isOptionalString(data, 'institution', 60)
+            && isOptionalString(data, 'note', 300)
+            && isAccountType(data.type)
+            && isCurrency(data.currency)
+            && isInt(data.initialBalanceMinor)
+            && data.includeInNetWorth is bool
+            && isHorizon(data.horizon)
+            && isAssetClass(data.assetClass)
+            && isInt(data.sortOrder)
+            && data.isArchived is bool
+            && hasValidTimestamps(data, isCreate);
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidAccount(request.resource.data, true);
+        allow update: if isOwner(uid) && isValidAccount(request.resource.data, false);
+        allow delete: if isOwner(uid);
+      }
+
+      // -----------------------------------------------------------------------
+      // F1 分類：users/{uid}/categories/{categoryId}
+      // 註：「已使用的分類不可刪除」由前端 Service 層檢查並改採 isArchived 封存；
+      //     delete 權限保留予「未使用分類刪除」與「一鍵刪除帳號及所有資料」。
+      // -----------------------------------------------------------------------
+      match /categories/{categoryId} {
+        function isValidCategory(data, isCreate) {
+          return data.keys().hasAll([
+              'name', 'kind', 'sortOrder', 'isArchived', 'createdAt', 'updatedAt'
+            ])
+            && isNonEmptyString(data.name, 40)
+            && data.kind in ['expense', 'income']
+            && isOptionalString(data, 'icon', 40)
+            && isOptionalString(data, 'color', 20)
+            && isInt(data.sortOrder)
+            && data.isArchived is bool
+            && hasValidTimestamps(data, isCreate);
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidCategory(request.resource.data, true);
+        allow update: if isOwner(uid) && isValidCategory(request.resource.data, false);
+        allow delete: if isOwner(uid);
+      }
+
+      // -----------------------------------------------------------------------
+      // F1 記帳交易：users/{uid}/transactions/{txId}
+      // 金額一律以整數最小單位儲存（TWD = 元、USD = 分）
+      // -----------------------------------------------------------------------
+      match /transactions/{txId} {
+        function isValidTransaction(data, isCreate) {
+          let baseValid = data.keys().hasAll([
+              'type', 'amountMinor', 'currency', 'accountId',
+              'date', 'monthKey', 'createdAt', 'updatedAt'
+            ])
+            && data.type in ['expense', 'income', 'transfer', 'adjust']
+            && isCurrency(data.currency)
+            && isNonEmptyString(data.accountId, 128)
+            && isIsoDate(data.date)
+            && isMonthKey(data.monthKey)
+            && data.date[0:7] == data.monthKey
+            && isOptionalString(data, 'note', 500)
+            && (!('tags' in data) || (data.tags is list && data.tags.size() <= 10))
+            && hasValidTimestamps(data, isCreate);
+
+          let expenseOrIncomeValid = (data.type in ['expense', 'income'])
+            && isPosInt(data.amountMinor)
+            && ('categoryId' in data)
+            && isNonEmptyString(data.categoryId, 128);
+
+          let transferValid = (data.type == 'transfer')
+            && isPosInt(data.amountMinor)
+            && ('toAccountId' in data)
+            && isNonEmptyString(data.toAccountId, 128)
+            && data.toAccountId != data.accountId
+            && (!('toAmountMinor' in data) || data.toAmountMinor == null || isPosInt(data.toAmountMinor))
+            && (!('feeMinor' in data) || data.feeMinor == null || isNonNegInt(data.feeMinor));
+
+          let adjustValid = (data.type == 'adjust')
+            && isInt(data.amountMinor)
+            && data.amountMinor != 0;
+
+          return baseValid && (expenseOrIncomeValid || transferValid || adjustValid);
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidTransaction(request.resource.data, true);
+        allow update: if isOwner(uid) && isValidTransaction(request.resource.data, false);
+        allow delete: if isOwner(uid);
+      }
+
+      // -----------------------------------------------------------------------
+      // F5 投資交易紀錄：users/{uid}/trades/{tradeId}
+      // 成交金額、手續費、證交稅、淨現金流皆為整數最小單位；單價與股數可為小數
+      // -----------------------------------------------------------------------
+      match /trades/{tradeId} {
+        function isValidTrade(data, isCreate) {
+          let baseValid = data.keys().hasAll([
+              'type', 'accountId', 'symbol', 'tradeDate', 'currency',
+              'feeMinor', 'taxMinor', 'netCashflowMinor',
+              'createdAt', 'updatedAt'
+            ])
+            && data.type in ['buy', 'sell', 'cashDividend', 'stockDividend', 'split']
+            && isNonEmptyString(data.accountId, 128)
+            && isNonEmptyString(data.symbol, 24)
+            && isOptionalString(data, 'symbolName', 80)
+            && isIsoDate(data.tradeDate)
+            && isCurrency(data.currency)
+            && isNonNegInt(data.feeMinor)
+            && isNonNegInt(data.taxMinor)
+            && isInt(data.netCashflowMinor)
+            && isOptionalString(data, 'note', 500)
+            && hasValidTimestamps(data, isCreate);
+
+          let buyOrSellValid = (data.type in ['buy', 'sell'])
+            && ('quantity' in data) && isPosNumber(data.quantity)
+            && ('unitPrice' in data) && isPosNumber(data.unitPrice)
+            && ('grossAmountMinor' in data) && isPosInt(data.grossAmountMinor);
+
+          let cashDivValid = (data.type == 'cashDividend')
+            && ('grossAmountMinor' in data) && isPosInt(data.grossAmountMinor);
+
+          let stockDivValid = (data.type == 'stockDividend')
+            && ('quantity' in data) && isPosNumber(data.quantity);
+
+          let splitValid = (data.type == 'split')
+            && ('splitRatio' in data) && isPosNumber(data.splitRatio);
+
+          return baseValid && (buyOrSellValid || cashDivValid || stockDivValid || splitValid);
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidTrade(request.resource.data, true);
+        allow update: if isOwner(uid) && isValidTrade(request.resource.data, false);
+        allow delete: if isOwner(uid);
+      }
+
+      // -----------------------------------------------------------------------
+      // F2 手動估值資產：users/{uid}/assets/{assetId}
+      // -----------------------------------------------------------------------
+      match /assets/{assetId} {
+        function isValidManualAsset(data, isCreate) {
+          return data.keys().hasAll([
+              'name', 'assetClass', 'currency', 'valuationMinor',
+              'valuationDate', 'includeInNetWorth', 'horizon',
+              'isArchived', 'createdAt', 'updatedAt'
+            ])
+            && isNonEmptyString(data.name, 80)
+            && isAssetClass(data.assetClass)
+            && isCurrency(data.currency)
+            && isNonNegInt(data.valuationMinor)
+            && isIsoDate(data.valuationDate)
+            && data.includeInNetWorth is bool
+            && isHorizon(data.horizon)
+            && data.isArchived is bool
+            && isOptionalString(data, 'note', 500)
+            && hasValidTimestamps(data, isCreate);
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidManualAsset(request.resource.data, true);
+        allow update: if isOwner(uid) && isValidManualAsset(request.resource.data, false);
+        allow delete: if isOwner(uid);
+      }
+
+      // -----------------------------------------------------------------------
+      // F4 資產配置目標：users/{uid}/allocationTargets/default
+      // 總和必須為 100%（以 basis points 表示，totalBps == 10000）
+      // -----------------------------------------------------------------------
+      match /allocationTargets/{targetId} {
+        function isValidAllocationTarget(data, isCreate) {
+          return targetId == 'default'
+            && data.keys().hasAll(['items', 'totalBps', 'rebalanceThresholdBps', 'createdAt', 'updatedAt'])
+            && data.items is list
+            && data.items.size() > 0
+            && data.items.size() <= 15
+            && data.totalBps == 10000
+            && isInt(data.rebalanceThresholdBps)
+            && data.rebalanceThresholdBps >= 50
+            && data.rebalanceThresholdBps <= 5000
+            && hasValidTimestamps(data, isCreate);
+        }
+
+        allow read: if isOwner(uid) && targetId == 'default';
+        allow create: if isOwner(uid) && isValidAllocationTarget(request.resource.data, true);
+        allow update: if isOwner(uid) && isValidAllocationTarget(request.resource.data, false);
+        allow delete: if isOwner(uid) && targetId == 'default';
+      }
+
+      // -----------------------------------------------------------------------
+      // F2 每日淨值快照：users/{uid}/snapshots/{yyyymmdd}
+      // -----------------------------------------------------------------------
+      match /snapshots/{yyyymmdd} {
+        function isValidSnapshot(data, isCreate) {
+          return isYyyymmdd(yyyymmdd)
+            && data.keys().hasAll([
+              'dateKey', 'date', 'netWorthTwd', 'totalAssetsTwd',
+              'totalLiabilitiesTwd', 'byAssetClassTwd', 'createdAt', 'updatedAt'
+            ])
+            && data.dateKey == yyyymmdd
+            && isIsoDate(data.date)
+            && (data.date[0:4] + data.date[5:7] + data.date[8:10] == yyyymmdd)
+            && isInt(data.netWorthTwd)
+            && isNonNegInt(data.totalAssetsTwd)
+            && isNonNegInt(data.totalLiabilitiesTwd)
+            && data.netWorthTwd == (data.totalAssetsTwd - data.totalLiabilitiesTwd)
+            && data.byAssetClassTwd is map
+            && isOptionalString(data, 'fxRateDate', 10)
+            && isOptionalString(data, 'marketPriceDate', 10)
+            && hasValidTimestamps(data, isCreate);
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidSnapshot(request.resource.data, true);
+        allow update: if isOwner(uid) && isValidSnapshot(request.resource.data, false);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // 預設拒絕所有未明確宣告的路徑
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --wn-gain: #dc2626; /* 預設台股紅漲 */
+  --wn-loss: #16a34a; /* 預設台股綠跌 */
+}
+
+[data-stock-color="us"] {
+  --wn-gain: #16a34a; /* 國際綠漲 */
+  --wn-loss: #dc2626; /* 國際紅跌 */
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.text-gain {
+  color: var(--wn-gain);
+}
+
+.text-loss {
+  color: var(--wn-loss);
+}
