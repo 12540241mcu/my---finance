@@ -4,7 +4,6 @@ import {
   deleteDoc,
   doc,
   getDocs,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -166,14 +165,15 @@ export async function listTransactionsByMonth(
   monthKey: MonthKey,
 ): Promise<Transaction[]> {
   const db = getFirebaseDb();
+  // 僅以單欄位 monthKey 過濾並於前端依 date / createdAt 降冪排序（讀取筆數完全相同，且免等待複合索引）
   const q = query(
     collection(db, firestorePaths.transactions(uid)),
     where('monthKey', '==', monthKey),
-    orderBy('date', 'desc'),
-    orderBy('createdAt', 'desc'),
   );
   const snap = await getDocs(q);
-  return snap.docs.map(mapTransactionDoc);
+  return snap.docs
+    .map(mapTransactionDoc)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
 }
 
 export async function createTransaction(

@@ -193,13 +193,15 @@ function buildTradePayload(input: TradeWriteInput) {
 
 export async function listTrades(uid: string): Promise<Trade[]> {
   const db = getFirebaseDb();
+  // 僅以單欄位索引查詢並於前端次序補齊 createdAt，避免複合索引建置延遲且零額外讀取成本
   const q = query(
     collection(db, firestorePaths.trades(uid)),
     orderBy('tradeDate', 'desc'),
-    orderBy('createdAt', 'desc'),
   );
   const snap = await getDocs(q);
-  return snap.docs.map(mapTradeDoc);
+  return snap.docs
+    .map(mapTradeDoc)
+    .sort((a, b) => b.tradeDate.localeCompare(a.tradeDate) || b.createdAt - a.createdAt);
 }
 
 export async function createTrade(uid: string, input: TradeWriteInput): Promise<string> {
