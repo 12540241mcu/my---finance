@@ -147,25 +147,25 @@ export function TransactionsPage() {
   return (
     <div className="space-y-4">
       {/* 月份切換列 */}
-      <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white px-3 py-2.5 dark:border-neutral-800 dark:bg-[#141414]">
         <button
           type="button"
           aria-label="上個月"
           onClick={() => setMonthKey((m) => shiftMonthKey(m, -1))}
-          className="rounded-xl p-1.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="rounded-xl p-1.5 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
 
         <div className="flex items-center gap-2">
-          <span className="text-sm font-bold text-slate-900 dark:text-white">
+          <span className="text-sm font-bold text-neutral-900 dark:text-white">
             {formatMonthTitle(monthKey)}
           </span>
           {monthKey !== currentMonthKey && (
             <button
               type="button"
               onClick={() => setMonthKey(currentMonthKey)}
-              className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+              className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200"
             >
               本月
             </button>
@@ -176,22 +176,22 @@ export function TransactionsPage() {
           type="button"
           aria-label="下個月"
           onClick={() => setMonthKey((m) => shiftMonthKey(m, 1))}
-          className="rounded-xl p-1.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="rounded-xl p-1.5 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
       </div>
 
       {/* 本月收支摘要（不含轉帳與調整） */}
-      <section className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-3.5 text-center shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <section className="grid grid-cols-3 gap-2 rounded-2xl border border-neutral-200 bg-white p-3.5 text-center shadow-2xs dark:border-neutral-800 dark:bg-[#141414]">
         <div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">月收入</p>
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400">月收入</p>
           <p className="text-gain mt-0.5 text-sm font-bold tabular-nums">
             {formatMinorCurrency(monthlySummary.incomeTwd, 'TWD', { showSign: true })}
           </p>
         </div>
-        <div className="border-x border-slate-100 dark:border-slate-800">
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">月支出</p>
+        <div className="border-x border-neutral-100 dark:border-neutral-800">
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400">月支出</p>
           <p className="text-loss mt-0.5 text-sm font-bold tabular-nums">
             {monthlySummary.expenseTwd > 0
               ? formatMinorCurrency(-monthlySummary.expenseTwd, 'TWD')
@@ -199,7 +199,7 @@ export function TransactionsPage() {
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">月結餘</p>
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400">月結餘</p>
           <p
             className={cn(
               'mt-0.5 text-sm font-bold tabular-nums',
@@ -207,7 +207,7 @@ export function TransactionsPage() {
                 ? 'text-gain'
                 : monthlySummary.netCashflowTwd < 0
                   ? 'text-loss'
-                  : 'text-slate-900 dark:text-white',
+                  : 'text-neutral-900 dark:text-white',
             )}
           >
             {formatMinorCurrency(monthlySummary.netCashflowTwd, 'TWD', {
@@ -218,15 +218,15 @@ export function TransactionsPage() {
       </section>
 
       {/* 明細 / 月報 切換 */}
-      <div className="grid grid-cols-2 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800">
+      <div className="grid grid-cols-2 rounded-xl bg-neutral-200/70 p-1 dark:bg-neutral-800">
         <button
           type="button"
           onClick={() => setViewMode('list')}
           className={cn(
             'rounded-lg py-1.5 text-xs font-semibold transition',
             viewMode === 'list'
-              ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-              : 'text-slate-600 dark:text-slate-400',
+              ? 'bg-white text-neutral-900 shadow-2xs dark:bg-[#141414] dark:text-white'
+              : 'text-neutral-600 dark:text-neutral-400',
           )}
         >
           交易明細（{transactions.length}）
@@ -237,8 +237,8 @@ export function TransactionsPage() {
           className={cn(
             'rounded-lg py-1.5 text-xs font-semibold transition',
             viewMode === 'report'
-              ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-              : 'text-slate-600 dark:text-slate-400',
+              ? 'bg-white text-neutral-900 shadow-2xs dark:bg-[#141414] dark:text-white'
+              : 'text-neutral-600 dark:text-neutral-400',
           )}
         >
           月報類別佔比
@@ -254,22 +254,22 @@ export function TransactionsPage() {
       {viewMode === 'list' ? (
         <div className="space-y-3">
           {/* 篩選列：關鍵字 / 類別 / 帳戶 */}
-          <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+          <div className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-[#141414]">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -tranneutral-y-1/2 text-neutral-400" />
               <input
                 type="text"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder="搜尋備註、標籤、類別或帳戶..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-8 pl-9 text-xs outline-none focus:border-sky-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800"
+                className="w-full rounded-xl border border-neutral-200 bg-neutral-50 py-2 pr-8 pl-9 text-xs outline-none focus:border-neutral-950 dark:focus:border-white focus:bg-white dark:border-neutral-700 dark:bg-neutral-800"
               />
               {keyword && (
                 <button
                   type="button"
                   aria-label="清除搜尋"
                   onClick={() => setKeyword('')}
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400"
+                  className="absolute top-1/2 right-2.5 -tranneutral-y-1/2 text-neutral-400"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -280,7 +280,7 @@ export function TransactionsPage() {
               <select
                 value={selectedCategoryId}
                 onChange={(e) => setSelectedCategoryId(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none dark:border-slate-700 dark:bg-slate-800"
+                className="rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 text-xs outline-none dark:border-neutral-700 dark:bg-neutral-800"
               >
                 <option value="">全部類別</option>
                 {categories.map((cat) => (
@@ -294,7 +294,7 @@ export function TransactionsPage() {
               <select
                 value={selectedAccountId}
                 onChange={(e) => setSelectedAccountId(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none dark:border-slate-700 dark:bg-slate-800"
+                className="rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 text-xs outline-none dark:border-neutral-700 dark:bg-neutral-800"
               >
                 <option value="">全部帳戶</option>
                 {accounts.map((acc) => (
@@ -306,7 +306,7 @@ export function TransactionsPage() {
             </div>
 
             {hasFilters && (
-              <div className="flex items-center justify-between pt-0.5 text-[11px] text-slate-500">
+              <div className="flex items-center justify-between pt-0.5 text-[11px] text-neutral-500">
                 <span>符合條件：{filteredTransactions.length} 筆</span>
                 <button
                   type="button"
@@ -315,7 +315,7 @@ export function TransactionsPage() {
                     setSelectedAccountId('');
                     setKeyword('');
                   }}
-                  className="font-semibold text-sky-600 dark:text-sky-400"
+                  className="font-semibold text-neutral-900 dark:text-white"
                 >
                   清除篩選
                 </button>
@@ -329,12 +329,12 @@ export function TransactionsPage() {
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-16 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70"
+                  className="h-16 animate-pulse rounded-2xl bg-neutral-200/70 dark:bg-neutral-800/70"
                 />
               ))}
             </div>
           ) : groupedByDate.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            <div className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
               {hasFilters
                 ? '沒有符合篩選條件的交易紀錄'
                 : '本月尚無記帳紀錄，點右下角「＋」開始 10 秒記帳'}
@@ -352,19 +352,19 @@ export function TransactionsPage() {
                 return (
                   <section
                     key={dateStr}
-                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                    className="overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#141414]"
                   >
-                    <div className="flex items-center justify-between bg-slate-50 px-4 py-2 text-xs dark:bg-slate-800/60">
-                      <span className="font-semibold text-slate-700 dark:text-slate-200">
+                    <div className="flex items-center justify-between bg-neutral-50 px-4 py-2 text-xs dark:bg-neutral-800/60">
+                      <span className="font-semibold text-neutral-700 dark:text-neutral-200">
                         {dateStr}
                       </span>
-                      <span className="tabular-nums text-slate-500 dark:text-slate-400">
+                      <span className="tabular-nums text-neutral-500 dark:text-neutral-400">
                         {dayIncome > 0 && `收 +${dayIncome.toLocaleString('zh-TW')} `}
                         {dayExpense > 0 && `支 -${dayExpense.toLocaleString('zh-TW')}`}
                       </span>
                     </div>
 
-                    <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
                       {dayTxs.map((tx) => {
                         const accName = accountMap.get(tx.accountId)?.name ?? '未知帳戶';
 
@@ -372,7 +372,7 @@ export function TransactionsPage() {
                         let subtitle = accName;
                         let dotColor = '#64748b';
                         let amountDisplay = '';
-                        let amountClass = 'text-slate-900 dark:text-white';
+                        let amountClass = 'text-neutral-900 dark:text-white';
 
                         if (tx.type === 'expense' || tx.type === 'income') {
                           const cat = categoryMap.get(tx.categoryId);
@@ -391,7 +391,7 @@ export function TransactionsPage() {
                           title = `轉帳：${accName} → ${toName}`;
                           subtitle = tx.note || '不計入月收支';
                           amountDisplay = formatMinorCurrency(tx.amountMinor, tx.currency);
-                          amountClass = 'text-sky-600 dark:text-sky-400';
+                          amountClass = 'text-neutral-900 dark:text-white';
                         } else {
                           title = '餘額調整';
                           subtitle = tx.note ? `${accName} · ${tx.note}` : accName;
@@ -400,7 +400,7 @@ export function TransactionsPage() {
                             tx.currency,
                             { showSign: true },
                           );
-                          amountClass = 'text-slate-600 dark:text-slate-300';
+                          amountClass = 'text-neutral-600 dark:text-neutral-300';
                         }
 
                         return (
@@ -408,15 +408,15 @@ export function TransactionsPage() {
                             <button
                               type="button"
                               onClick={() => setEditingTx(tx)}
-                              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-neutral-50 dark:hover:bg-neutral-800/50"
                             >
                               <div className="flex min-w-0 items-center gap-3">
                                 {tx.type === 'transfer' ? (
-                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200">
                                     <ArrowLeftRight className="h-4 w-4" />
                                   </span>
                                 ) : tx.type === 'adjust' ? (
-                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                                     <Scale className="h-4 w-4" />
                                   </span>
                                 ) : (
@@ -427,10 +427,10 @@ export function TransactionsPage() {
                                 )}
 
                                 <div className="min-w-0">
-                                  <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                                  <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">
                                     {title}
                                   </p>
-                                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                                  <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
                                     {subtitle}
                                   </p>
                                   {tx.tags && tx.tags.length > 0 && (
@@ -438,7 +438,7 @@ export function TransactionsPage() {
                                       {tx.tags.map((tag) => (
                                         <span
                                           key={tag}
-                                          className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                                          className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
                                         >
                                           #{tag}
                                         </span>
@@ -469,12 +469,12 @@ export function TransactionsPage() {
         </div>
       ) : (
         /* 月報類別佔比檢視 */
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <section className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#141414]">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h2 className="text-sm font-bold text-neutral-900 dark:text-white">
               {formatMonthTitle(monthKey)} 類別佔比排行
             </h2>
-            <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs dark:bg-slate-800">
+            <div className="flex rounded-lg bg-neutral-100 p-0.5 text-xs dark:bg-neutral-800">
               {(['expense', 'income'] as const).map((k) => (
                 <button
                   key={k}
@@ -483,8 +483,8 @@ export function TransactionsPage() {
                   className={cn(
                     'rounded-md px-2.5 py-1 font-medium',
                     reportKind === k
-                      ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-                      : 'text-slate-500 dark:text-slate-400',
+                      ? 'bg-white text-neutral-900 shadow-2xs dark:bg-[#141414] dark:text-white'
+                      : 'text-neutral-500 dark:text-neutral-400',
                   )}
                 >
                   {k === 'expense' ? '支出' : '收入'}
@@ -494,7 +494,7 @@ export function TransactionsPage() {
           </div>
 
           {activeRanking.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            <p className="py-10 text-center text-sm text-neutral-500 dark:text-neutral-400">
               本月尚無{reportKind === 'expense' ? '支出' : '收入'}紀錄
             </p>
           ) : (
@@ -517,21 +517,21 @@ export function TransactionsPage() {
                             className="h-2.5 w-2.5 rounded-full"
                             style={{ backgroundColor: cat?.color ?? '#64748b' }}
                           />
-                          <span className="font-semibold text-slate-900 dark:text-white">
+                          <span className="font-semibold text-neutral-900 dark:text-white">
                             {cat?.name ?? '未分類'}
                           </span>
-                          <span className="text-slate-400">({item.count} 筆)</span>
+                          <span className="text-neutral-400">({item.count} 筆)</span>
                         </div>
                         <div className="flex items-center gap-2 tabular-nums">
-                          <span className="font-bold text-slate-900 dark:text-white">
+                          <span className="font-bold text-neutral-900 dark:text-white">
                             {formatMinorCurrency(item.amountTwd, 'TWD')}
                           </span>
-                          <span className="w-12 text-right text-slate-500 dark:text-slate-400">
+                          <span className="w-12 text-right text-neutral-500 dark:text-neutral-400">
                             {formatBpsPercent(item.shareBps, 1)}
                           </span>
                         </div>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div className="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
                         <div
                           className="h-full rounded-full"
                           style={{

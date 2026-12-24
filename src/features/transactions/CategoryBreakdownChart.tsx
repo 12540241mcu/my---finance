@@ -48,7 +48,7 @@ export function CategoryBreakdownChart({
           avoidLabelOverlap: true,
           itemStyle: {
             borderRadius: 6,
-            borderColor: isDark ? '#0f172a' : '#ffffff',
+            borderColor: isDark ? '#141414' : '#ffffff',
             borderWidth: 2,
           },
           label: { show: false },
@@ -74,10 +74,10 @@ export function CategoryBreakdownChart({
     <div className="relative mx-auto h-56 w-full max-w-xs">
       <div ref={containerRef} className="h-full w-full" />
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
           {centerLabel}
         </span>
-        <span className="mt-0.5 text-base font-bold tabular-nums text-slate-900 dark:text-white">
+        <span className="mt-0.5 text-base font-bold tabular-nums text-neutral-900 dark:text-white">
           {formatMinorCurrency(totalMinor, 'TWD')}
         </span>
       </div>

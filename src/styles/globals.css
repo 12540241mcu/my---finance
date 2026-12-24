@@ -3,18 +3,24 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --wn-gain: #dc2626; /* 預設台股紅漲 */
-  --wn-loss: #16a34a; /* 預設台股綠跌 */
+  --wn-gain: #e11d48; /* 精緻胭脂紅（台股紅漲） */
+  --wn-loss: #059669; /* 精緻翡翠綠（台股綠跌） */
 }
 
 [data-stock-color="us"] {
-  --wn-gain: #16a34a; /* 國際綠漲 */
-  --wn-loss: #dc2626; /* 國際紅跌 */
+  --wn-gain: #059669; /* 國際綠漲 */
+  --wn-loss: #e11d48; /* 國際紅跌 */
 }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Segoe UI", Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark body {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
 }
 
 .text-gain {
@@ -23,4 +29,39 @@ body {
 
 .text-loss {
   color: var(--wn-loss);
+}
+
+/* 經典黑曜石主視覺卡：讓黑白配色富有層次、光影與金融質感 */
+.wn-hero-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #262626 0%, #111111 48%, #050505 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.wn-hero-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 88% 12%,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(255, 255, 255, 0.03) 36%,
+    transparent 68%
+  );
+}
+
+.wn-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(23, 23, 23, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.dark .wn-card {
+  background-color: #141414;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }

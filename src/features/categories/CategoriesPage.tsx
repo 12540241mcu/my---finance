@@ -126,18 +126,18 @@ export function CategoriesPage() {
           <Link
             to="/more"
             aria-label="返回更多"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:bg-neutral-800"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <h1 className="text-base font-bold text-slate-900 dark:text-white">
+          <h1 className="text-base font-bold text-neutral-900 dark:text-white">
             分類管理
           </h1>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-sky-500 dark:text-slate-950"
+          className="inline-flex items-center gap-1 rounded-xl bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950"
         >
           <Plus className="h-3.5 w-3.5" />
           新增分類
@@ -146,7 +146,7 @@ export function CategoriesPage() {
 
       {/* 支出 / 收入切換 + 封存切換 */}
       <div className="flex items-center justify-between gap-2">
-        <div className="grid grid-cols-2 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800">
+        <div className="grid grid-cols-2 rounded-xl bg-neutral-200/70 p-1 dark:bg-neutral-800">
           {(['expense', 'income'] as const).map((k) => (
             <button
               key={k}
@@ -157,8 +157,8 @@ export function CategoriesPage() {
               }}
               className={
                 kind === k
-                  ? 'rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-                  : 'px-4 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400'
+                  ? 'rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-neutral-900 shadow-2xs dark:bg-[#141414] dark:text-white'
+                  : 'px-4 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400'
               }
             >
               {k === 'expense' ? '支出分類' : '收入分類'}
@@ -169,7 +169,7 @@ export function CategoriesPage() {
         <button
           type="button"
           onClick={() => setShowArchived((v) => !v)}
-          className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300"
+          className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
         >
           {showArchived ? '檢視使用中' : '檢視已封存'}
         </button>
@@ -186,16 +186,16 @@ export function CategoriesPage() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-14 animate-pulse rounded-xl bg-slate-200/70 dark:bg-slate-800/70"
+              className="h-14 animate-pulse rounded-xl bg-neutral-200/70 dark:bg-neutral-800/70"
             />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+        <div className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
           {showArchived ? '此類型目前沒有已封存分類' : '尚未建立分類'}
         </div>
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+        <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-[#141414]">
           {filtered.map((cat, idx) => (
             <li
               key={cat.id}
@@ -206,7 +206,7 @@ export function CategoriesPage() {
                   className="h-3.5 w-3.5 shrink-0 rounded-full"
                   style={{ backgroundColor: cat.color ?? '#64748b' }}
                 />
-                <span className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                <span className="truncate text-sm font-medium text-neutral-900 dark:text-white">
                   {cat.name}
                 </span>
               </div>
@@ -219,7 +219,7 @@ export function CategoriesPage() {
                       aria-label="上移"
                       disabled={idx === 0 || reorderMutation.isPending}
                       onClick={() => void handleMove(idx, -1)}
-                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800"
+                      className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 disabled:opacity-30 dark:text-neutral-400 dark:hover:bg-neutral-800"
                     >
                       <ArrowUp className="h-4 w-4" />
                     </button>
@@ -228,7 +228,7 @@ export function CategoriesPage() {
                       aria-label="下移"
                       disabled={idx === filtered.length - 1 || reorderMutation.isPending}
                       onClick={() => void handleMove(idx, 1)}
-                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800"
+                      className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 disabled:opacity-30 dark:text-neutral-400 dark:hover:bg-neutral-800"
                     >
                       <ArrowDown className="h-4 w-4" />
                     </button>
@@ -239,7 +239,7 @@ export function CategoriesPage() {
                   type="button"
                   aria-label="改名"
                   onClick={() => openEdit(cat)}
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -253,7 +253,7 @@ export function CategoriesPage() {
                       isArchived: !cat.isArchived,
                     })
                   }
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
                 >
                   {cat.isArchived ? (
                     <ArchiveRestore className="h-4 w-4" />
@@ -276,7 +276,7 @@ export function CategoriesPage() {
         </ul>
       )}
 
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-neutral-500 dark:text-neutral-400">
         提示：已用於記帳的分類為保護歷史報表，系統會自動阻擋刪除，請改用「封存」。
       </p>
 
@@ -287,7 +287,7 @@ export function CategoriesPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               分類名稱 *
             </span>
             <input
@@ -296,13 +296,13 @@ export function CategoriesPage() {
               onChange={(e) => setName(e.target.value)}
               maxLength={40}
               placeholder="例如：咖啡零食、房租、家教收入"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               required
             />
           </label>
 
           <div className="space-y-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               代表色
             </span>
             <div className="flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ export function CategoriesPage() {
                   className="h-8 w-8 rounded-full transition"
                   style={{
                     backgroundColor: hex,
-                    outline: color === hex ? '3px solid #0284c7' : 'none',
+                    outline: color === hex ? '3px solid #171717' : 'none',
                     outlineOffset: '2px',
                   }}
                 />
@@ -327,14 +327,14 @@ export function CategoriesPage() {
             <button
               type="button"
               onClick={() => setSheetOpen(false)}
-              className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+              className="flex-1 rounded-xl border border-neutral-200 py-2.5 text-sm font-medium text-neutral-700 dark:border-neutral-700 dark:text-neutral-200"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending}
-              className="flex-1 rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-sky-500 dark:text-slate-950"
+              className="flex-1 rounded-xl bg-neutral-950 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-neutral-950"
             >
               儲存
             </button>

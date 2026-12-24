@@ -34,17 +34,17 @@ export function AllocationSection({ actualByClassTwd }: AllocationSectionProps) 
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          <h2 className="text-base font-bold text-neutral-900 dark:text-white">
             資產配置與再平衡
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             依目標比例計算偏離與調整金額（不推薦任何個股或商品）
           </p>
         </div>
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-sky-500 dark:text-slate-950"
+          className="inline-flex items-center gap-1 rounded-xl bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           {targetDoc ? '調整目標' : '設定目標'}
@@ -52,19 +52,19 @@ export function AllocationSection({ actualByClassTwd }: AllocationSectionProps) 
       </div>
 
       {isLoading ? (
-        <div className="h-36 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
+        <div className="h-36 animate-pulse rounded-2xl bg-neutral-200/70 dark:bg-neutral-800/70" />
       ) : !rebalance ? (
-        <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">
+        <section className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-center dark:border-neutral-700 dark:bg-[#141414]">
+          <p className="text-sm font-semibold text-neutral-900 dark:text-white">
             尚未設定目標資產配置
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             設定各資產類別的目標百分比（總和 100%）後，系統將自動追蹤偏離度並試算再平衡金額。
           </p>
           <button
             type="button"
             onClick={() => setSheetOpen(true)}
-            className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white dark:bg-sky-500 dark:text-slate-950"
+            className="mt-4 rounded-xl bg-neutral-950 px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950"
           >
             立即設定目標比例
           </button>
@@ -82,15 +82,15 @@ export function AllocationSection({ actualByClassTwd }: AllocationSectionProps) 
             </div>
           )}
 
-          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <section className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#141414]">
+            <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
               <span>參與配置資產總額</span>
-              <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+              <span className="font-bold tabular-nums text-neutral-900 dark:text-white">
                 {formatMinorCurrency(rebalance.totalAllocatedAssetsTwd, 'TWD')}
               </span>
             </div>
 
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
               {rebalance.buckets.map((bucket) => {
                 const actualPct = Math.min(100, bucket.actualBps / 100);
                 const targetPct = Math.min(100, bucket.targetBps / 100);
@@ -98,7 +98,7 @@ export function AllocationSection({ actualByClassTwd }: AllocationSectionProps) 
                   <li key={bucket.assetClass} className="space-y-2 py-3 first:pt-1 last:pb-1">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                        <span className="text-sm font-semibold text-neutral-900 dark:text-white">
                           {bucket.label}
                         </span>
                         {bucket.isOverThreshold && (
@@ -107,29 +107,29 @@ export function AllocationSection({ actualByClassTwd }: AllocationSectionProps) 
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+                      <span className="text-xs font-semibold tabular-nums text-neutral-700 dark:text-neutral-200">
                         {formatMinorCurrency(bucket.actualValueTwd, 'TWD')}
                       </span>
                     </div>
 
                     {/* 實際比例 vs 目標標記線 */}
-                    <div className="relative h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="relative h-2.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
                       <div
                         className={cn(
                           'h-full rounded-full transition-all',
-                          bucket.isOverThreshold ? 'bg-amber-500' : 'bg-sky-500',
+                          bucket.isOverThreshold ? 'bg-amber-500' : 'bg-neutral-900 dark:bg-neutral-100',
                         )}
                         style={{ width: `${actualPct}%` }}
                       />
                       <div
                         title={`目標 ${targetPct}%`}
-                        className="absolute top-0 bottom-0 w-0.5 bg-slate-900 dark:bg-white"
+                        className="absolute top-0 bottom-0 w-0.5 bg-neutral-950 dark:bg-white"
                         style={{ left: `${targetPct}%` }}
                       />
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
-                      <span className="text-slate-500 dark:text-slate-400">
+                      <span className="text-neutral-500 dark:text-neutral-400">
                         實際 <b>{formatBpsPercent(bucket.actualBps, 1)}</b> ／ 目標{' '}
                         <b>{formatBpsPercent(bucket.targetBps, 1)}</b>（偏離{' '}
                         <span
@@ -137,7 +137,7 @@ export function AllocationSection({ actualByClassTwd }: AllocationSectionProps) 
                             'font-semibold',
                             bucket.isOverThreshold
                               ? 'text-amber-600 dark:text-amber-400'
-                              : 'text-slate-700 dark:text-slate-200',
+                              : 'text-neutral-700 dark:text-neutral-200',
                           )}
                         >
                           {formatBpsPercent(bucket.driftBps, 1, true)}
@@ -149,10 +149,10 @@ export function AllocationSection({ actualByClassTwd }: AllocationSectionProps) 
                         className={cn(
                           'font-semibold',
                           bucket.rebalanceDeltaTwd > 0
-                            ? 'text-sky-600 dark:text-sky-400'
+                            ? 'text-neutral-900 dark:text-white'
                             : bucket.rebalanceDeltaTwd < 0
                               ? 'text-amber-600 dark:text-amber-400'
-                              : 'text-slate-400',
+                              : 'text-neutral-400',
                         )}
                       >
                         {bucket.rebalanceDeltaTwd > 0

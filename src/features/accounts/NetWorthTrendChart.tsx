@@ -40,13 +40,19 @@ export function NetWorthTrendChart({ snapshots }: NetWorthTrendChartProps) {
 
     const chart = echarts.init(el);
     const isDark = document.documentElement.classList.contains('dark');
-    const axisColor = isDark ? '#94a3b8' : '#64748b';
-    const gridLineColor = isDark ? '#1e293b' : '#f1f5f9';
+    const axisColor = isDark ? '#a3a3a3' : '#737373';
+    const gridLineColor = isDark ? '#262626' : '#f0f0f0';
+    const strokeColor = isDark ? '#fafafa' : '#171717';
+    const areaTop = isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(23, 23, 23, 0.16)';
+    const areaBottom = isDark ? 'rgba(255, 255, 255, 0.01)' : 'rgba(23, 23, 23, 0.01)';
 
     chart.setOption({
       grid: { top: 18, right: 14, bottom: 26, left: 60 },
       tooltip: {
         trigger: 'axis',
+        backgroundColor: isDark ? '#171717' : '#ffffff',
+        borderColor: isDark ? '#333333' : '#e5e5e5',
+        textStyle: { color: isDark ? '#fafafa' : '#171717', fontSize: 12 },
         formatter: (params: Array<{ axisValue: string; value: number }>) => {
           const point = params[0];
           if (!point) return '';
@@ -81,12 +87,12 @@ export function NetWorthTrendChart({ snapshots }: NetWorthTrendChartProps) {
           smooth: true,
           symbolSize: filteredSnapshots.length <= 2 ? 8 : 5,
           data: filteredSnapshots.map((s) => s.netWorthTwd),
-          lineStyle: { color: '#0284c7', width: 2.5 },
-          itemStyle: { color: '#0284c7' },
+          lineStyle: { color: strokeColor, width: 2.2 },
+          itemStyle: { color: strokeColor },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(2, 132, 199, 0.28)' },
-              { offset: 1, color: 'rgba(2, 132, 199, 0.02)' },
+              { offset: 0, color: areaTop },
+              { offset: 1, color: areaBottom },
             ]),
           },
         },
@@ -103,16 +109,16 @@ export function NetWorthTrendChart({ snapshots }: NetWorthTrendChartProps) {
   }, [filteredSnapshots]);
 
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <section className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#141414]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">淨值走勢圖</h2>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <h2 className="text-sm font-bold text-neutral-900 dark:text-white">淨值走勢圖</h2>
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
             每日首次開啟自動記錄快照（已累計 {snapshots.length} 筆）
           </p>
         </div>
 
-        <div className="flex rounded-lg bg-slate-100 p-0.5 text-[11px] dark:bg-slate-800">
+        <div className="flex rounded-lg bg-neutral-100 p-0.5 text-[11px] dark:bg-neutral-800">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt.key}
@@ -121,8 +127,8 @@ export function NetWorthTrendChart({ snapshots }: NetWorthTrendChartProps) {
               className={cn(
                 'rounded-md px-2 py-1 font-medium transition',
                 range === opt.key
-                  ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-                  : 'text-slate-500 dark:text-slate-400',
+                  ? 'bg-white text-neutral-900 shadow-2xs dark:bg-[#141414] dark:text-white'
+                  : 'text-neutral-500 dark:text-neutral-400',
               )}
             >
               {opt.label}
@@ -132,7 +138,7 @@ export function NetWorthTrendChart({ snapshots }: NetWorthTrendChartProps) {
       </div>
 
       {filteredSnapshots.length === 0 ? (
-        <div className="flex h-44 items-center justify-center text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex h-44 items-center justify-center text-xs text-neutral-500 dark:text-neutral-400">
           尚無此區間的歷史快照資料
         </div>
       ) : (

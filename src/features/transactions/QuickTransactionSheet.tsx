@@ -313,7 +313,7 @@ export function QuickTransactionSheet({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* 交易類型切換（編輯模式鎖定類型以保持結構單純） */}
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800">
           {TX_TYPE_TABS.map((tab) => (
             <button
               key={tab.value}
@@ -323,8 +323,8 @@ export function QuickTransactionSheet({
               className={cn(
                 'rounded-lg py-1.5 text-xs font-semibold transition disabled:opacity-35',
                 type === tab.value
-                  ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-400',
+                  ? 'bg-white text-neutral-900 shadow-2xs dark:bg-[#141414] dark:text-white'
+                  : 'text-neutral-600 dark:text-neutral-400',
               )}
             >
               {tab.label}
@@ -339,8 +339,8 @@ export function QuickTransactionSheet({
         )}
 
         {/* 金額輸入區 */}
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/60">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-700 dark:bg-neutral-800/60">
+          <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
             <span>
               {type === 'adjust'
                 ? '調整差額（正數調增、負數調減）'
@@ -362,7 +362,7 @@ export function QuickTransactionSheet({
             placeholder="0"
             value={amountText}
             onChange={(e) => setAmountText(e.target.value)}
-            className="mt-1 w-full bg-transparent text-3xl font-bold tabular-nums text-slate-900 outline-none placeholder:text-slate-300 dark:text-white dark:placeholder:text-slate-600"
+            className="mt-1 w-full bg-transparent text-3xl font-bold tabular-nums text-neutral-900 outline-none placeholder:text-neutral-300 dark:text-white dark:placeholder:text-neutral-600"
             required
           />
         </div>
@@ -370,7 +370,7 @@ export function QuickTransactionSheet({
         {/* 支出／收入：單手大按鈕類別格線 */}
         {(type === 'expense' || type === 'income') && (
           <div className="space-y-1.5">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               類別 *
             </span>
             <div className="grid grid-cols-4 gap-2">
@@ -384,8 +384,8 @@ export function QuickTransactionSheet({
                     className={cn(
                       'flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-xs font-medium transition active:scale-95',
                       selected
-                        ? 'border-sky-600 bg-sky-50 text-sky-900 ring-1 ring-sky-600 dark:border-sky-400 dark:bg-sky-950/60 dark:text-sky-200'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
+                        ? 'border-neutral-950 bg-neutral-950 text-white ring-1 ring-neutral-950 dark:border-white dark:bg-white dark:text-neutral-950 dark:ring-white'
+                        : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-[#141414] dark:text-neutral-200',
                     )}
                   >
                     <span
@@ -405,13 +405,13 @@ export function QuickTransactionSheet({
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
                   轉出帳戶
                 </span>
                 <select
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                 >
                   {activeAccounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
@@ -422,13 +422,13 @@ export function QuickTransactionSheet({
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
                   轉入帳戶
                 </span>
                 <select
                   value={toAccountId}
                   onChange={(e) => setToAccountId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                 >
                   <option value="">請選擇帳戶</option>
                   {activeAccounts
@@ -444,7 +444,7 @@ export function QuickTransactionSheet({
 
             {isCrossCurrencyTransfer && selectedToAccount && (
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
                   實際轉入金額（{selectedToAccount.currency}）*
                 </span>
                 <input
@@ -459,7 +459,7 @@ export function QuickTransactionSheet({
                   value={toAmountText}
                   onChange={(e) => setToAmountText(e.target.value)}
                   placeholder={`輸入入帳的 ${selectedToAccount.currency} 金額`}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                   required
                 />
               </label>
@@ -471,11 +471,11 @@ export function QuickTransactionSheet({
         <div className="grid grid-cols-2 gap-2.5">
           {type !== 'transfer' && (
             <label className="block space-y-1">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">帳戶</span>
+              <span className="text-[11px] text-neutral-500 dark:text-neutral-400">帳戶</span>
               <select
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                className="w-full rounded-xl border border-neutral-200 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               >
                 {activeAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
@@ -486,23 +486,23 @@ export function QuickTransactionSheet({
             </label>
           )}
           <label className={cn('block space-y-1', type === 'transfer' && 'col-span-2')}>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">日期</span>
+            <span className="text-[11px] text-neutral-500 dark:text-neutral-400">日期</span>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               required
             />
           </label>
         </div>
 
         {/* 備註、標籤預設收合（符合 PRD 快速記帳原則） */}
-        <div className="rounded-xl border border-slate-200/90 dark:border-slate-800">
+        <div className="rounded-xl border border-neutral-200/90 dark:border-neutral-800">
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300"
+            className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-medium text-neutral-600 dark:text-neutral-300"
           >
             <span>
               備註與標籤{type === 'transfer' ? '／手續費' : ''}（選填）
@@ -515,10 +515,10 @@ export function QuickTransactionSheet({
           </button>
 
           {showAdvanced && (
-            <div className="space-y-3 border-t border-slate-100 px-3.5 py-3 dark:border-slate-800">
+            <div className="space-y-3 border-t border-neutral-100 px-3.5 py-3 dark:border-neutral-800">
               {type === 'transfer' && (
                 <label className="block space-y-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                  <span className="text-xs text-neutral-500 dark:text-neutral-400">
                     轉帳手續費（{selectedAccount?.currency ?? 'TWD'}，由轉出帳戶扣除）
                   </span>
                   <input
@@ -529,25 +529,25 @@ export function QuickTransactionSheet({
                     value={feeText}
                     onChange={(e) => setFeeText(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                    className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                   />
                 </label>
               )}
 
               <label className="block space-y-1">
-                <span className="text-xs text-slate-500 dark:text-slate-400">備註</span>
+                <span className="text-xs text-neutral-500 dark:text-neutral-400">備註</span>
                 <input
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   maxLength={500}
                   placeholder="例如：午餐便當、捷運儲值"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-neutral-500 dark:text-neutral-400">
                   標籤（以逗號或空白分隔，最多 10 個）
                 </span>
                 <input
@@ -555,7 +555,7 @@ export function QuickTransactionSheet({
                   value={tagsText}
                   onChange={(e) => setTagsText(e.target.value)}
                   placeholder="例如：固定支出, 聚餐"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                 />
               </label>
             </div>
@@ -578,7 +578,7 @@ export function QuickTransactionSheet({
           <button
             type="submit"
             disabled={isBusy}
-            className="flex-1 rounded-xl bg-slate-900 py-3 text-sm font-bold text-white shadow-xs transition active:scale-[0.99] disabled:opacity-60 dark:bg-sky-500 dark:text-slate-950"
+            className="flex-1 rounded-xl bg-neutral-950 py-3 text-sm font-bold text-white shadow-xs transition active:scale-[0.99] disabled:opacity-60 dark:bg-white dark:text-neutral-950"
           >
             {isBusy ? '儲存中...' : editingTransaction ? '儲存修改' : '儲存記帳'}
           </button>

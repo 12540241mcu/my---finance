@@ -311,7 +311,7 @@ export function TradeFormSheet({
       description="所有平均成本、損益與 XIRR 皆依交易紀錄自動重算"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-5 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        <div className="grid grid-cols-5 gap-1 rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800">
           {TRADE_TYPE_OPTIONS.map((opt) => (
             <button
               key={opt.value}
@@ -324,8 +324,8 @@ export function TradeFormSheet({
               className={cn(
                 'rounded-lg py-1.5 text-[11px] font-semibold transition disabled:opacity-35',
                 type === opt.value
-                  ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-400',
+                  ? 'bg-white text-neutral-900 shadow-2xs dark:bg-[#141414] dark:text-white'
+                  : 'text-neutral-600 dark:text-neutral-400',
               )}
             >
               {opt.label}
@@ -341,7 +341,7 @@ export function TradeFormSheet({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               證券代號 *
             </span>
             <input
@@ -350,13 +350,13 @@ export function TradeFormSheet({
               onChange={(e) => setSymbol(e.target.value)}
               placeholder="0050.TW / 2330.TW"
               maxLength={24}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm uppercase outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm uppercase outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               required
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               名稱（選填）
             </span>
             <input
@@ -365,14 +365,14 @@ export function TradeFormSheet({
               onChange={(e) => setSymbolName(e.target.value)}
               placeholder="元大台灣50 / 台積電"
               maxLength={80}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
             />
           </label>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
           <label className="col-span-2 block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               所屬帳戶
             </span>
             <select
@@ -383,7 +383,7 @@ export function TradeFormSheet({
                 const acc = activeAccounts.find((a) => a.id === nextId);
                 if (acc) setCurrency(acc.currency);
               }}
-              className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium outline-none dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-2.5 py-2 text-xs font-medium outline-none dark:border-neutral-700 dark:bg-neutral-800"
             >
               {activeAccounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
@@ -394,13 +394,13 @@ export function TradeFormSheet({
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               幣別
             </span>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium outline-none dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-2.5 py-2 text-xs font-medium outline-none dark:border-neutral-700 dark:bg-neutral-800"
             >
               {CURRENCY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -412,14 +412,14 @@ export function TradeFormSheet({
         </div>
 
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+          <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
             交易／除息／分割日期
           </span>
           <input
             type="date"
             value={tradeDate}
             onChange={(e) => setTradeDate(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+            className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
             required
           />
         </label>
@@ -428,7 +428,7 @@ export function TradeFormSheet({
           <>
             <div className="grid grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
                   成交股數 *
                 </span>
                 <input
@@ -439,13 +439,13 @@ export function TradeFormSheet({
                   value={quantityText}
                   onChange={(e) => handleQtyOrPriceChange(e.target.value, unitPriceText)}
                   placeholder="例如：1000 或零股 50"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                   required
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
                   成交單價（{currency}）*
                 </span>
                 <input
@@ -456,14 +456,14 @@ export function TradeFormSheet({
                   value={unitPriceText}
                   onChange={(e) => handleQtyOrPriceChange(quantityText, e.target.value)}
                   placeholder="例如：192.55"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                   required
                 />
               </label>
             </div>
 
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
                 成交價金（{currency}，不含手續費／稅）*
               </span>
               <input
@@ -473,7 +473,7 @@ export function TradeFormSheet({
                 min="0"
                 value={grossText}
                 onChange={(e) => setGrossText(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold tabular-nums outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold tabular-nums outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
                 required
               />
             </label>
@@ -483,7 +483,7 @@ export function TradeFormSheet({
                 <button
                   type="button"
                   onClick={() => handleEstimateTwFees(false)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1 text-[11px] font-medium text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
                 >
                   <Calculator className="h-3 w-3" />
                   試算台股公定費稅（稅 0.3%）
@@ -491,7 +491,7 @@ export function TradeFormSheet({
                 <button
                   type="button"
                   onClick={() => handleEstimateTwFees(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1 text-[11px] font-medium text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
                 >
                   <Calculator className="h-3 w-3" />
                   試算 ETF 費稅（稅 0.1%）
@@ -503,7 +503,7 @@ export function TradeFormSheet({
 
         {type === 'cashDividend' && (
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               稅前現金股利總額（{currency}）*
             </span>
             <input
@@ -514,7 +514,7 @@ export function TradeFormSheet({
               value={grossText}
               onChange={(e) => setGrossText(e.target.value)}
               placeholder="例如：1500"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               required
             />
           </label>
@@ -522,7 +522,7 @@ export function TradeFormSheet({
 
         {type === 'stockDividend' && (
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               配發股數（股）*
             </span>
             <input
@@ -533,7 +533,7 @@ export function TradeFormSheet({
               value={quantityText}
               onChange={(e) => setQuantityText(e.target.value)}
               placeholder="例如：100"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               required
             />
           </label>
@@ -541,7 +541,7 @@ export function TradeFormSheet({
 
         {type === 'split' && (
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               分割比例（新股數 ÷ 舊股數，例：1 拆 4 填 4；2 併 1 填 0.5）*
             </span>
             <input
@@ -551,7 +551,7 @@ export function TradeFormSheet({
               min="0"
               value={splitRatioText}
               onChange={(e) => setSplitRatioText(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               required
             />
           </label>
@@ -559,7 +559,7 @@ export function TradeFormSheet({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               {type === 'cashDividend' ? '匯費（選填）' : '手續費（可依折數修改）'}
             </span>
             <input
@@ -569,12 +569,12 @@ export function TradeFormSheet({
               step={currency === 'TWD' ? '1' : '0.01'}
               value={feeText}
               onChange={(e) => setFeeText(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm tabular-nums outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm tabular-nums outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               {type === 'cashDividend' ? '二代健保／稅費' : '證交稅'}
             </span>
             <input
@@ -584,24 +584,24 @@ export function TradeFormSheet({
               step={currency === 'TWD' ? '1' : '0.01'}
               value={taxText}
               onChange={(e) => setTaxText(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm tabular-nums outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm tabular-nums outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
             />
           </label>
         </div>
 
         {previewNetCashflowMinor !== null && (
-          <div className="flex items-center justify-between rounded-xl bg-slate-100 px-3.5 py-2.5 text-xs dark:bg-slate-800">
-            <span className="text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between rounded-xl bg-neutral-100 px-3.5 py-2.5 text-xs dark:bg-neutral-800">
+            <span className="text-neutral-500 dark:text-neutral-400">
               對投資人實際淨現金流（供 XIRR 計算）
             </span>
-            <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+            <span className="font-bold tabular-nums text-neutral-900 dark:text-white">
               {formatMinorCurrency(previewNetCashflowMinor, currency, { showSign: true })}
             </span>
           </div>
         )}
 
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+          <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
             備註（選填）
           </span>
           <input
@@ -610,7 +610,7 @@ export function TradeFormSheet({
             onChange={(e) => setNote(e.target.value)}
             maxLength={500}
             placeholder="例如：定期定額、領息再投入"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none dark:border-slate-700 dark:bg-slate-800"
+            className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none dark:border-neutral-700 dark:bg-neutral-800"
           />
         </label>
 
@@ -629,7 +629,7 @@ export function TradeFormSheet({
           <button
             type="submit"
             disabled={isBusy}
-            className="flex-1 rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-sky-500 dark:text-slate-950"
+            className="flex-1 rounded-xl bg-neutral-950 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-neutral-950"
           >
             {isBusy ? '儲存中...' : editingTrade ? '儲存修改' : '新增紀錄'}
           </button>

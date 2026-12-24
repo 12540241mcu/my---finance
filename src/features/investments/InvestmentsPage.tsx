@@ -131,10 +131,10 @@ export function InvestmentsPage() {
       {/* 標題與新增交易按鈕 */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-base font-bold text-slate-900 dark:text-white">
+          <h1 className="text-base font-bold text-neutral-900 dark:text-white">
             投資績效（平均成本法）
           </h1>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
             點擊任一數字可展開計算公式與報價日期
           </p>
         </div>
@@ -144,22 +144,22 @@ export function InvestmentsPage() {
             setEditingTrade(null);
             setTradeSheetOpen(true);
           }}
-          className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-sky-500 dark:text-slate-950"
+          className="inline-flex items-center gap-1 rounded-xl bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950"
         >
           <Plus className="h-3.5 w-3.5" />
           新增交易
         </button>
       </div>
 
-      {/* 組合總覽卡片 */}
+      {/* 組合總覽卡片（黑曜石主視覺卡） */}
       {metrics && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-start justify-between gap-2">
+        <section className="wn-hero-card rounded-3xl p-5">
+          <div className="relative flex items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium tracking-wide text-neutral-400">
                 持股總市值（TWD）
               </p>
-              <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
+              <p className="mt-1.5 text-3xl font-bold tracking-tight tabular-nums text-white">
                 {formatMinorCurrency(metrics.totalMarketValueTwd, 'TWD')}
               </p>
             </div>
@@ -167,16 +167,16 @@ export function InvestmentsPage() {
             <button
               type="button"
               onClick={() => openPortfolioFormula('xirr')}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-right transition hover:border-sky-400 dark:border-slate-700 dark:bg-slate-800"
+              className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-right transition hover:bg-white/15"
             >
-              <span className="flex items-center justify-end gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+              <span className="flex items-center justify-end gap-1 text-[10px] text-neutral-300">
                 年化 XIRR <Info className="h-3 w-3" />
               </span>
               <span
                 className={cn(
                   'mt-0.5 block text-sm font-bold tabular-nums',
                   metrics.xirr === null
-                    ? 'text-slate-400'
+                    ? 'text-neutral-400'
                     : metrics.xirr >= 0
                       ? 'text-gain'
                       : 'text-loss',
@@ -187,13 +187,13 @@ export function InvestmentsPage() {
             </button>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+          <div className="relative mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3.5 text-xs">
             <button
               type="button"
               onClick={() => openPortfolioFormula('totalReturn')}
-              className="rounded-xl p-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              className="rounded-xl p-1.5 text-left transition hover:bg-white/10"
             >
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">未實現損益</p>
+              <p className="text-[11px] text-neutral-400">未實現損益</p>
               <p
                 className={cn(
                   'mt-0.5 font-bold tabular-nums',
@@ -207,9 +207,9 @@ export function InvestmentsPage() {
             <button
               type="button"
               onClick={() => openPortfolioFormula('totalReturn')}
-              className="rounded-xl p-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              className="rounded-xl p-1.5 text-left transition hover:bg-white/10"
             >
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-neutral-400">
                 已實現＋股利
               </p>
               <p
@@ -231,9 +231,9 @@ export function InvestmentsPage() {
             <button
               type="button"
               onClick={() => openPortfolioFormula('totalReturn')}
-              className="rounded-xl p-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              className="rounded-xl p-1.5 text-left transition hover:bg-white/10"
             >
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">總報酬率</p>
+              <p className="text-[11px] text-neutral-400">總報酬率</p>
               <p
                 className={cn(
                   'mt-0.5 font-bold tabular-nums',
@@ -265,15 +265,15 @@ export function InvestmentsPage() {
       )}
 
       {/* 分頁切換：持股績效 / 交易紀錄 */}
-      <div className="grid grid-cols-2 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800">
+      <div className="grid grid-cols-2 rounded-xl bg-neutral-200/70 p-1 dark:bg-neutral-800">
         <button
           type="button"
           onClick={() => setTab('positions')}
           className={cn(
             'rounded-lg py-1.5 text-xs font-semibold transition',
             tab === 'positions'
-              ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-              : 'text-slate-600 dark:text-slate-400',
+              ? 'bg-white text-neutral-900 shadow-2xs dark:bg-[#141414] dark:text-white'
+              : 'text-neutral-600 dark:text-neutral-400',
           )}
         >
           持股績效（{metrics?.positions.length ?? 0}）
@@ -284,8 +284,8 @@ export function InvestmentsPage() {
           className={cn(
             'rounded-lg py-1.5 text-xs font-semibold transition',
             tab === 'trades'
-              ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-              : 'text-slate-600 dark:text-slate-400',
+              ? 'bg-white text-neutral-900 shadow-2xs dark:bg-[#141414] dark:text-white'
+              : 'text-neutral-600 dark:text-neutral-400',
           )}
         >
           交易紀錄（{trades.length}）
@@ -297,13 +297,13 @@ export function InvestmentsPage() {
           {[1, 2].map((n) => (
             <div
               key={n}
-              className="h-28 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70"
+              className="h-28 animate-pulse rounded-2xl bg-neutral-200/70 dark:bg-neutral-800/70"
             />
           ))}
         </div>
       ) : tab === 'positions' ? (
         !metrics || metrics.positions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+          <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:bg-[#141414] dark:text-neutral-400">
             尚未記錄任何股票或 ETF 交易，點擊右上角「新增交易」開始追蹤真實績效。
           </div>
         ) : (
@@ -311,21 +311,21 @@ export function InvestmentsPage() {
             {metrics.positions.map((pos) => (
               <li
                 key={pos.symbol}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs dark:border-neutral-800 dark:bg-[#141414]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">
+                      <span className="text-sm font-bold text-neutral-900 dark:text-white">
                         {pos.symbol}
                       </span>
                       {pos.symbolName !== pos.symbol && (
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                        <span className="text-xs text-neutral-500 dark:text-neutral-400">
                           {pos.symbolName}
                         </span>
                       )}
                       {pos.quantity === 0 && (
-                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                           已清倉
                         </span>
                       )}
@@ -335,12 +335,12 @@ export function InvestmentsPage() {
                         </span>
                       )}
                       {pos.quoteFreshness === 'missing' && (
-                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                           尚無報價
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
                       持股 {Number(pos.quantity.toFixed(4)).toLocaleString('zh-TW')} 股 · 均價{' '}
                       <button
                         type="button"
@@ -367,12 +367,12 @@ export function InvestmentsPage() {
                     }
                     className="shrink-0 text-right"
                   >
-                    <p className="text-base font-bold tabular-nums text-slate-900 underline decoration-dotted dark:text-white">
+                    <p className="text-base font-bold tabular-nums text-neutral-900 underline decoration-dotted dark:text-white">
                       {pos.marketValueMinor !== null
                         ? formatMinorCurrency(pos.marketValueMinor, pos.currency)
                         : '—'}
                     </p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
                       {pos.priceDate
                         ? `報價日 ${pos.priceDate} (${pos.marketPrice})`
                         : '點擊檢視說明'}
@@ -381,7 +381,7 @@ export function InvestmentsPage() {
                 </div>
 
                 {/* 可點擊展開公式的 4 項核心指標 */}
-                <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-slate-100 pt-3 text-center text-[11px] dark:border-slate-800">
+                <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-neutral-100 pt-3 text-center text-[11px] dark:border-neutral-800">
                   <button
                     type="button"
                     onClick={() =>
@@ -390,14 +390,14 @@ export function InvestmentsPage() {
                         freshness: pos.quoteFreshness,
                       })
                     }
-                    className="rounded-xl bg-slate-50 px-1.5 py-2 transition hover:bg-sky-50 dark:bg-slate-800/60 dark:hover:bg-sky-950/40"
+                    className="rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
                   >
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">未實現</p>
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">未實現</p>
                     <p
                       className={cn(
                         'mt-0.5 font-bold tabular-nums',
                         pos.unrealizedPnlMinor === null
-                          ? 'text-slate-400'
+                          ? 'text-neutral-400'
                           : pos.unrealizedPnlMinor >= 0
                             ? 'text-gain'
                             : 'text-loss',
@@ -420,9 +420,9 @@ export function InvestmentsPage() {
                         freshness: pos.quoteFreshness,
                       })
                     }
-                    className="rounded-xl bg-slate-50 px-1.5 py-2 transition hover:bg-sky-50 dark:bg-slate-800/60 dark:hover:bg-sky-950/40"
+                    className="rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
                   >
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">累計股利</p>
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">累計股利</p>
                     <p className="text-gain mt-0.5 font-bold tabular-nums">
                       {formatMinorCurrency(pos.cashDividendsMinor, pos.currency, {
                         showSign: pos.cashDividendsMinor > 0,
@@ -439,14 +439,14 @@ export function InvestmentsPage() {
                         freshness: pos.quoteFreshness,
                       })
                     }
-                    className="rounded-xl bg-slate-50 px-1.5 py-2 transition hover:bg-sky-50 dark:bg-slate-800/60 dark:hover:bg-sky-950/40"
+                    className="rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
                   >
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">總報酬率</p>
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">總報酬率</p>
                     <p
                       className={cn(
                         'mt-0.5 font-bold tabular-nums',
                         pos.totalReturnRate === null
-                          ? 'text-slate-400'
+                          ? 'text-neutral-400'
                           : pos.totalReturnRate >= 0
                             ? 'text-gain'
                             : 'text-loss',
@@ -464,14 +464,14 @@ export function InvestmentsPage() {
                         freshness: pos.quoteFreshness,
                       })
                     }
-                    className="rounded-xl bg-slate-50 px-1.5 py-2 transition hover:bg-sky-50 dark:bg-slate-800/60 dark:hover:bg-sky-950/40"
+                    className="rounded-xl bg-neutral-50 px-1.5 py-2 transition hover:bg-neutral-100 dark:bg-neutral-800/60 dark:hover:bg-neutral-800"
                   >
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">XIRR</p>
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">XIRR</p>
                     <p
                       className={cn(
                         'mt-0.5 font-bold tabular-nums',
                         pos.xirr === null
-                          ? 'text-slate-400'
+                          ? 'text-neutral-400'
                           : pos.xirr >= 0
                             ? 'text-gain'
                             : 'text-loss',
@@ -491,7 +491,7 @@ export function InvestmentsPage() {
             <select
               value={symbolFilter}
               onChange={(e) => setSymbolFilter(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium outline-none dark:border-slate-700 dark:bg-slate-900"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-medium outline-none dark:border-neutral-700 dark:bg-[#141414]"
             >
               <option value="">全部標的（{trades.length} 筆）</option>
               {symbols.map((sym) => (
@@ -503,11 +503,11 @@ export function InvestmentsPage() {
           )}
 
           {filteredTrades.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+            <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:bg-[#141414] dark:text-neutral-400">
               尚無交易紀錄
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+            <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-[#141414]">
               {filteredTrades.map((trade) => {
                 let detail = '';
                 if (trade.type === 'buy' || trade.type === 'sell') {
@@ -528,28 +528,28 @@ export function InvestmentsPage() {
                         setEditingTrade(trade);
                         setTradeSheetOpen(true);
                       }}
-                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-neutral-50 dark:hover:bg-neutral-800/50"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                          <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
                             {TRADE_TYPE_BADGE[trade.type]}
                           </span>
-                          <span className="text-sm font-bold text-slate-900 dark:text-white">
+                          <span className="text-sm font-bold text-neutral-900 dark:text-white">
                             {trade.symbol}
                           </span>
                           {trade.symbolName && (
-                            <span className="truncate text-xs text-slate-500">
+                            <span className="truncate text-xs text-neutral-500">
                               {trade.symbolName}
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
                           {trade.tradeDate} · {detail}
                         </p>
                       </div>
 
-                      <span className="shrink-0 text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                      <span className="shrink-0 text-sm font-bold tabular-nums text-neutral-900 dark:text-white">
                         {formatMinorCurrency(trade.netCashflowMinor, trade.currency, {
                           showSign: true,
                         })}

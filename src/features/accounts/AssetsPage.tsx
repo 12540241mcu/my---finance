@@ -167,40 +167,40 @@ export function AssetsPage() {
 
   return (
     <div className="space-y-4">
-      {/* F2 總淨資產總覽卡（含外幣匯率換算與日期標示） */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+      {/* F2 總淨資產總覽卡（黑曜石主視覺卡） */}
+      <section className="wn-hero-card rounded-3xl p-5">
+        <div className="relative flex items-center justify-between">
+          <p className="text-xs font-medium tracking-wide text-neutral-400">
             總淨資產（基準幣別 TWD）
           </p>
           {netWorth.oldestFxRateDate && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] text-neutral-200">
               匯率日期 {netWorth.oldestFxRateDate}
             </span>
           )}
         </div>
 
-        <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
+        <p className="relative mt-1.5 text-3xl font-bold tracking-tight tabular-nums text-white">
           {formatMinorCurrency(netWorth.netWorthTwd, 'TWD')}
         </p>
 
-        <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+        <div className="relative mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3.5 text-xs">
           <div>
-            <span className="text-slate-500 dark:text-slate-400">資產總額</span>
-            <p className="mt-0.5 font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            <span className="text-neutral-400">資產總額</span>
+            <p className="mt-0.5 font-semibold tabular-nums text-white">
               {formatMinorCurrency(netWorth.totalAssetsTwd, 'TWD')}
             </p>
           </div>
           <div>
-            <span className="text-slate-500 dark:text-slate-400">負債總額</span>
-            <p className="mt-0.5 font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            <span className="text-neutral-400">負債總額</span>
+            <p className="mt-0.5 font-semibold tabular-nums text-neutral-200">
               {formatMinorCurrency(netWorth.totalLiabilitiesTwd, 'TWD')}
             </p>
           </div>
         </div>
 
         {netWorth.missingFxCurrencies.length > 0 && (
-          <p className="mt-2.5 rounded-xl bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+          <p className="relative mt-3 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-[11px] text-neutral-200">
             尚無 {netWorth.missingFxCurrencies.join('、')} 對應匯率資料（將於排程同步後自動換算為
             TWD）。
           </p>
@@ -208,7 +208,7 @@ export function AssetsPage() {
       </section>
 
       {/* 子分頁切換：帳戶 / 配置再平衡 / 走勢與手動資產 */}
-      <div className="grid grid-cols-3 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800">
+      <div className="grid grid-cols-3 rounded-xl bg-neutral-200/70 p-1 dark:bg-[#141414]">
         {(
           [
             { key: 'accounts', label: `帳戶 (${activeAccounts.length})` },
@@ -223,8 +223,8 @@ export function AssetsPage() {
             className={cn(
               'rounded-lg py-1.5 text-xs font-semibold transition',
               activeTab === tab.key
-                ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-                : 'text-slate-600 dark:text-slate-400',
+                ? 'bg-white text-neutral-950 shadow-2xs dark:bg-neutral-800 dark:text-white'
+                : 'text-neutral-500 dark:text-neutral-400',
             )}
           >
             {tab.label}
@@ -239,7 +239,7 @@ export function AssetsPage() {
             <button
               type="button"
               onClick={() => setShowArchivedAccounts((v) => !v)}
-              className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300"
+              className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
             >
               {showArchivedAccounts
                 ? `返回使用中 (${activeAccounts.length})`
@@ -252,7 +252,7 @@ export function AssetsPage() {
                 setEditingAccount(null);
                 setAccountFormOpen(true);
               }}
-              className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-sky-500 dark:text-slate-950"
+              className="inline-flex items-center gap-1 rounded-xl bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950"
             >
               <Plus className="h-3.5 w-3.5" />
               新增帳戶
@@ -270,12 +270,12 @@ export function AssetsPage() {
               {[1, 2].map((n) => (
                 <div
                   key={n}
-                  className="h-20 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70"
+                  className="h-20 animate-pulse rounded-2xl bg-neutral-200/70 dark:bg-neutral-800/70"
                 />
               ))}
             </div>
           ) : visibleAccounts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            <div className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
               {showArchivedAccounts ? '目前沒有封存的帳戶' : '尚未建立帳戶'}
             </div>
           ) : (
@@ -286,18 +286,18 @@ export function AssetsPage() {
                 return (
                   <li
                     key={acc.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+                    className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs dark:border-neutral-800 dark:bg-[#141414]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                          <span className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
                             {acc.name}
                           </span>
-                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                             {ACCOUNT_TYPE_LABELS[acc.type]}
                           </span>
-                          <span className="rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                          <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-medium text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
                             {HORIZON_LABELS[acc.horizon]}
                           </span>
                           {!acc.includeInNetWorth && (
@@ -307,30 +307,30 @@ export function AssetsPage() {
                           )}
                         </div>
                         {acc.institution && (
-                          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
                             {acc.institution}
                           </p>
                         )}
                       </div>
 
                       <div className="shrink-0 text-right">
-                        <p className="text-base font-bold tabular-nums text-slate-900 dark:text-white">
+                        <p className="text-base font-bold tabular-nums text-neutral-900 dark:text-white">
                           {formatMinorCurrency(balanceMinor, acc.currency)}
                         </p>
                         {acc.currency !== 'TWD' && summary?.fxRateDate && (
-                          <p className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                          <p className="text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
                             ≈ {formatMinorCurrency(summary.balanceTwd, 'TWD')}（{summary.fxRateDate}）
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                    <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-neutral-100 pt-2.5 dark:border-neutral-800">
                       {!acc.isArchived && (
                         <button
                           type="button"
                           onClick={() => setAdjustingAccount(acc)}
-                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950/50"
+                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-900 hover:bg-neutral-100 dark:text-white dark:hover:bg-neutral-800"
                         >
                           <Scale className="h-3.5 w-3.5" />
                           餘額調整
@@ -342,7 +342,7 @@ export function AssetsPage() {
                           setEditingAccount(acc);
                           setAccountFormOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         編輯
@@ -356,7 +356,7 @@ export function AssetsPage() {
                             isArchived: !acc.isArchived,
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
                       >
                         {acc.isArchived ? (
                           <>
@@ -392,10 +392,10 @@ export function AssetsPage() {
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h2 className="text-sm font-bold text-neutral-900 dark:text-white">
                   手動估值資產
                 </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
                   儲蓄險、不動產、勞退自提等無公開報價資產
                 </p>
               </div>
@@ -405,7 +405,7 @@ export function AssetsPage() {
                   setEditingAsset(null);
                   setManualFormOpen(true);
                 }}
-                className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-sky-500 dark:text-slate-950"
+                className="inline-flex items-center gap-1 rounded-xl bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950"
               >
                 <Plus className="h-3.5 w-3.5" />
                 新增資產
@@ -413,7 +413,7 @@ export function AssetsPage() {
             </div>
 
             {activeManualAssets.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+              <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-center text-xs text-neutral-500 dark:border-neutral-700 dark:bg-[#141414] dark:text-neutral-400">
                 尚無手動估值資產（若有房產、保單現值等可在此新增並計入總淨資產）
               </div>
             ) : (
@@ -427,42 +427,42 @@ export function AssetsPage() {
                   return (
                     <li
                       key={asset.id}
-                      className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                      className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#141414]"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                            <span className="text-sm font-semibold text-neutral-900 dark:text-white">
                               {asset.name}
                             </span>
-                            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                               {ASSET_CLASS_LABEL_MAP[asset.assetClass] ?? asset.assetClass}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
                             估值日期：{asset.valuationDate}
                             {asset.note ? ` · ${asset.note}` : ''}
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                          <p className="text-sm font-bold tabular-nums text-neutral-900 dark:text-white">
                             {formatMinorCurrency(asset.valuationMinor, asset.currency)}
                           </p>
                           {asset.currency !== 'TWD' && twdConverted.rateDate && (
-                            <p className="text-[11px] tabular-nums text-slate-500">
+                            <p className="text-[11px] tabular-nums text-neutral-500">
                               ≈ {formatMinorCurrency(twdConverted.twdMinor, 'TWD')}
                             </p>
                           )}
                         </div>
                       </div>
-                      <div className="mt-2.5 flex justify-end gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+                      <div className="mt-2.5 flex justify-end gap-1.5 border-t border-neutral-100 pt-2 dark:border-neutral-800">
                         <button
                           type="button"
                           onClick={() => {
                             setEditingAsset(asset);
                             setManualFormOpen(true);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           更新估值
@@ -475,7 +475,7 @@ export function AssetsPage() {
                               isArchived: true,
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
                         >
                           <Archive className="h-3.5 w-3.5" />
                           封存

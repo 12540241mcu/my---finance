@@ -114,7 +114,7 @@ export function ManualAssetFormSheet({
         )}
 
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+          <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
             資產名稱 *
           </span>
           <input
@@ -123,20 +123,20 @@ export function ManualAssetFormSheet({
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
             placeholder="例如：美元儲蓄險保單現值、定存單"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+            className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
             required
           />
         </label>
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               資產類別
             </span>
             <select
               value={assetClass}
               onChange={(e) => setAssetClass(e.target.value as AssetClass)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none dark:border-neutral-700 dark:bg-neutral-800"
             >
               {ASSET_CLASS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -147,13 +147,13 @@ export function ManualAssetFormSheet({
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               幣別
             </span>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none dark:border-neutral-700 dark:bg-neutral-800"
             >
               {CURRENCY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -166,7 +166,7 @@ export function ManualAssetFormSheet({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               最新估值（{currency}）*
             </span>
             <input
@@ -176,20 +176,20 @@ export function ManualAssetFormSheet({
               step={currency === 'TWD' || currency === 'JPY' ? '1' : '0.01'}
               value={valuationText}
               onChange={(e) => setValuationText(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               required
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
               估值基準日
             </span>
             <input
               type="date"
               value={valuationDate}
               onChange={(e) => setValuationDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               required
             />
           </label>
@@ -203,8 +203,8 @@ export function ManualAssetFormSheet({
               onClick={() => setHorizon(opt.value)}
               className={
                 horizon === opt.value
-                  ? 'rounded-xl bg-slate-900 py-2 text-xs font-semibold text-white dark:bg-sky-500 dark:text-slate-950'
-                  : 'rounded-xl border border-slate-200 py-2 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                  ? 'rounded-xl bg-neutral-950 py-2 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950'
+                  : 'rounded-xl border border-neutral-200 py-2 text-xs font-medium text-neutral-600 dark:border-neutral-700 dark:text-neutral-300'
               }
             >
               {opt.label}
@@ -212,20 +212,20 @@ export function ManualAssetFormSheet({
           ))}
         </div>
 
-        <label className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 dark:border-slate-800">
-          <span className="text-sm font-medium text-slate-900 dark:text-white">
+        <label className="flex items-center justify-between rounded-xl border border-neutral-200 px-3.5 py-2.5 dark:border-neutral-800">
+          <span className="text-sm font-medium text-neutral-900 dark:text-white">
             計入總淨資產
           </span>
           <input
             type="checkbox"
             checked={includeInNetWorth}
             onChange={(e) => setIncludeInNetWorth(e.target.checked)}
-            className="h-4 w-4 accent-sky-600"
+            className="h-4 w-4 accent-neutral-950 dark:accent-white"
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+          <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
             備註（選填）
           </span>
           <input
@@ -233,7 +233,7 @@ export function ManualAssetFormSheet({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={500}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none dark:border-slate-700 dark:bg-slate-800"
+            className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm outline-none dark:border-neutral-700 dark:bg-neutral-800"
           />
         </label>
 
@@ -241,14 +241,14 @@ export function ManualAssetFormSheet({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+            className="flex-1 rounded-xl border border-neutral-200 py-2.5 text-sm font-medium text-neutral-700 dark:border-neutral-700 dark:text-neutral-200"
           >
             取消
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-sky-500 dark:text-slate-950"
+            className="flex-1 rounded-xl bg-neutral-950 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-neutral-950"
           >
             {isSubmitting ? '儲存中...' : '儲存資產'}
           </button>

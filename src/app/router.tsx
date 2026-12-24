@@ -14,10 +14,12 @@ function AuthenticatedRoutes() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="space-y-2 text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-sky-600 dark:border-slate-700 dark:border-t-sky-400" />
-          <p className="text-xs text-slate-500 dark:text-slate-400">載入 WealthNote...</p>
+      <div className="flex min-h-screen items-center justify-center bg-[#fafafa] dark:bg-[#0a0a0a]">
+        <div className="space-y-2.5 text-center">
+          <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-950 dark:border-neutral-800 dark:border-t-white" />
+          <p className="text-xs tracking-wide text-neutral-500 dark:text-neutral-400">
+            載入 WealthNote...
+          </p>
         </div>
       </div>
     );
