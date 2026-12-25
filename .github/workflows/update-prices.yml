@@ -1,0 +1,38 @@
+name: Update TW Market Prices
+
+on:
+  schedule:
+    # 週一至週五 台灣時間 15:30（UTC 07:30，台股收盤且 TWSE/TPEx OpenAPI 更新完成後）
+    - cron: '30 7 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: '額外指定同步的台股／ETF 代號（選填，逗號分隔，例如：0052, 2330；留空則自動同步所有持股與預設標的）'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install script dependencies
+        working-directory: scripts
+        run: npm install --no-audit --no-fund
+
+      - name: Fetch TWSE/TPEx closing prices and sync to Firestore
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          EXTRA_SYMBOLS: ${{ inputs.symbols || '' }}
+        run: node scripts/update-prices.mjs

@@ -348,7 +348,7 @@ export function TradeFormSheet({
               type="text"
               value={symbol}
               onChange={(e) => setSymbol(e.target.value)}
-              placeholder="0050.TW / 2330.TW"
+              placeholder="0052 / 0052.TW / 2330"
               maxLength={24}
               className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm uppercase outline-none focus:border-neutral-950 dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-800"
               required

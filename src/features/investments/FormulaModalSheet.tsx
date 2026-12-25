@@ -78,8 +78,8 @@ export function FormulaModalSheet({
 
         {quoteFreshness === 'missing' && (
           <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
-            尚無此標的收盤報價：請確認台股上市代號以 .TW 結尾（如 0050.TW）、上櫃以 .TWO 結尾（如
-            00679B.TWO），下次排程將自動同步。
+            尚無此標的收盤報價：系統已自動相容純數字與 .TW／.TWO 代號。請等待週一至週五 15:30
+            自動同步，或於 GitHub Actions 手動執行「Update TW Market Prices」立即抓取。
           </p>
         )}
 

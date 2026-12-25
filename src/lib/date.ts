@@ -119,7 +119,11 @@ export function evaluateQuoteFreshness(
   priceDate: IsoDateString | null | undefined,
   asOfDate: IsoDateString,
 ): QuoteFreshnessStatus {
-  if (!priceDate) return 'missing';
-  const elapsedTradingDays = countWeekdaysAfter(priceDate, asOfDate);
-  return elapsedTradingDays > 1 ? 'stale' : 'fresh';
+  if (!priceDate || !ISO_DATE_RE.test(priceDate)) return 'missing';
+  try {
+    const elapsedTradingDays = countWeekdaysAfter(priceDate, asOfDate);
+    return elapsedTradingDays > 1 ? 'stale' : 'fresh';
+  } catch {
+    return 'missing';
+  }
 }

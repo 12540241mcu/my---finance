@@ -291,8 +291,10 @@ export function InvestmentsPage() {
         <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>
-            部分持股尚無報價或超過 1 個交易日未更新（價格可能過期），請確認 GitHub
-            Actions 收盤價排程已設定並執行。
+            部分持股尚無報價或超過 1 個交易日未更新（價格可能過期），請至 GitHub Actions
+            確認「Update TW Market Prices」排程與{' '}
+            <code className="font-mono font-semibold">FIREBASE_SERVICE_ACCOUNT</code>{' '}
+            設定已完成並手動執行一次同步。
           </span>
         </div>
       )}
@@ -378,7 +380,7 @@ export function InvestmentsPage() {
                       )}
                       {pos.quoteFreshness === 'stale' && (
                         <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                          價格可能過期
+                          價格可能過期{pos.priceDate ? ` (${pos.priceDate})` : ''}
                         </span>
                       )}
                       {pos.quoteFreshness === 'missing' && (
@@ -416,9 +418,9 @@ export function InvestmentsPage() {
                       <ChevronRight className="h-4 w-4 text-neutral-400" />
                     </p>
                     <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
-                      {pos.priceDate
+                      {pos.marketPrice !== null && pos.priceDate
                         ? `報價 ${pos.marketPrice} (${pos.priceDate})`
-                        : '點擊檢視明細'}
+                        : '尚無報價 · 點擊查看說明'}
                     </p>
                   </button>
                 </div>

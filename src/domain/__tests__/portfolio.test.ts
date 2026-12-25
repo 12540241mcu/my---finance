@@ -5,6 +5,7 @@ import {
   calculateSymbolPosition,
 } from '@/domain';
 import { daysBetweenIsoDates } from '@/lib/date';
+import { lookupMarketPrice, normalizeSymbolKey } from '@/lib/symbol';
 import type { FxRateDoc, MarketPriceDoc, Trade } from '@/types/finance';
 
 const ts = (n: number) => ({ createdAt: n, updatedAt: n });
@@ -413,5 +414,69 @@ describe('portfolio F5 投資績效計算（平均成本法、部分賣出、股
     expect(byAccount.marketValueByAccountTwd['acc-tw']).toBe(110000);
     expect(byAccount.marketValueByAccountTwd['acc-us']).toBe(105600);
     expect(byAccount.oldestMarketPriceDate).toBe('2026-01-01');
+  });
+
+  it('案例 6：代號正規化自動相容 0052.TW / 0052.TWO / 0052 查詢，且無效報價不產生 NaN', () => {
+    expect(normalizeSymbolKey(' 0052.tw ')).toBe('0052');
+    expect(normalizeSymbolKey('00679B.TWO')).toBe('00679B');
+    expect(normalizeSymbolKey('0052')).toBe('0052');
+    expect(normalizeSymbolKey('VTI')).toBe('VTI');
+
+    const trades: Trade[] = [
+      {
+        id: 'tw-0052',
+        type: 'buy',
+        accountId: 'acc-tw',
+        symbol: '0052.TW',
+        symbolName: '富邦科技',
+        tradeDate: '2026-12-20',
+        currency: 'TWD',
+        quantity: 1000,
+        unitPrice: 35,
+        grossAmountMinor: 35000,
+        feeMinor: 49,
+        taxMinor: 0,
+        netCashflowMinor: -35049,
+        ...ts(1),
+      },
+    ];
+
+    // Firestore 統一存成 marketPrices/0052
+    const normalizedPrices: Record<string, MarketPriceDoc> = {
+      '0052': {
+        symbol: '0052',
+        name: '富邦科技',
+        market: 'TWSE',
+        currency: 'TWD',
+        closePrice: 36.5,
+        priceDate: '2026-12-24',
+        source: 'TWSE',
+        updatedAt: 100,
+      },
+    };
+
+    expect(lookupMarketPrice(normalizedPrices, '0052.TW')?.closePrice).toBe(36.5);
+
+    const metrics = calculatePortfolioMetrics(
+      trades,
+      normalizedPrices,
+      {},
+      '2026-12-25',
+    );
+    const pos = metrics.positions[0];
+    expect(pos.marketPrice).toBe(36.5);
+    expect(pos.marketValueMinor).toBe(36500);
+    expect(pos.unrealizedPnlMinor).toBe(1451); // 36500 - 35049
+    expect(pos.quoteFreshness).toBe('fresh');
+    expect(pos.marketSource).toBe('TWSE');
+
+    // 查無報價時安全回傳 null，不產生 NaN
+    const missingMetrics = calculatePortfolioMetrics(trades, {}, {}, '2026-12-25');
+    const missingPos = missingMetrics.positions[0];
+    expect(missingPos.marketPrice).toBeNull();
+    expect(missingPos.marketValueMinor).toBeNull();
+    expect(missingPos.unrealizedPnlMinor).toBeNull();
+    expect(missingPos.quoteFreshness).toBe('missing');
+    expect(Number.isNaN(missingMetrics.totalMarketValueTwd)).toBe(false);
   });
 });

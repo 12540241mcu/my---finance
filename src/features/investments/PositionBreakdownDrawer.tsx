@@ -90,8 +90,10 @@ export function PositionBreakdownDrawer({
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <p>
               <strong>尚無市場報價：</strong>
-              請確認台股上市代號以 <code>.TW</code> 結尾（如 0050.TW）、上櫃以{' '}
-              <code>.TWO</code> 結尾，下次收盤價排程將自動同步。
+              查詢已自動相容純數字與 <code>.TW</code>／<code>.TWO</code>{' '}
+              代號。若為新加入標的或尚未完成初次抓取，請等待台股收盤排程（週一至週五
+              15:30），或至 GitHub Actions 手動執行{' '}
+              <strong>Update TW Market Prices</strong> 立即同步。
             </p>
           </div>
         )}

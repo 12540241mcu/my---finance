@@ -5,6 +5,7 @@ import {
 } from '@/domain/money';
 import { calculateXirr } from '@/domain/xirr';
 import { evaluateQuoteFreshness } from '@/lib/date';
+import { lookupMarketPrice } from '@/lib/symbol';
 import {
   CURRENCY_MINOR_UNIT_EXPONENT,
   type CurrencyCode,
@@ -220,11 +221,21 @@ export function calculateSymbolPosition(
   const avgCostPerShare =
     quantity > 0 ? totalCostExactMinor / minorScale / quantity : 0;
 
-  const marketPrice = marketPriceDoc?.closePrice ?? null;
-  const priceDate = marketPriceDoc?.priceDate ?? null;
-  const marketSource = marketPriceDoc?.source ?? null;
+  const rawClosePrice = marketPriceDoc?.closePrice;
+  const marketPrice =
+    typeof rawClosePrice === 'number' &&
+    Number.isFinite(rawClosePrice) &&
+    rawClosePrice > 0
+      ? rawClosePrice
+      : null;
+  const priceDate = marketPriceDoc?.priceDate?.trim() || null;
+  const marketSource = marketPriceDoc?.source?.trim() || null;
   const quoteFreshness =
-    quantity > 0 ? evaluateQuoteFreshness(priceDate, asOfDate) : 'fresh';
+    quantity > 0
+      ? marketPrice === null
+        ? 'missing'
+        : evaluateQuoteFreshness(priceDate, asOfDate)
+      : 'fresh';
 
   let marketValueMinor: MinorUnit | null = null;
   let unrealizedPnlMinor: MinorUnit | null = null;
@@ -492,7 +503,7 @@ export function calculatePortfolioMetrics(
     const result = calculateSymbolPosition(
       symbol,
       trades,
-      marketPrices[symbol],
+      lookupMarketPrice(marketPrices, symbol),
       asOfDate,
     );
     const { summary } = result;
