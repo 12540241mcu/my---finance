@@ -71,6 +71,22 @@ export function InvestmentsPage() {
 
   const metrics = portfolioResult.metrics;
 
+  const missingQuotePositions = useMemo(
+    () =>
+      metrics?.positions.filter(
+        (p) => p.quantity > 0 && p.quoteFreshness === 'missing',
+      ) ?? [],
+    [metrics],
+  );
+
+  const staleQuotePositions = useMemo(
+    () =>
+      metrics?.positions.filter(
+        (p) => p.quantity > 0 && p.quoteFreshness === 'stale',
+      ) ?? [],
+    [metrics],
+  );
+
   const activePositionDetail: PositionSummary | null = useMemo(() => {
     if (!selectedPosition || !metrics) return null;
     return (
@@ -287,14 +303,24 @@ export function InvestmentsPage() {
         </section>
       )}
 
-      {metrics?.hasStaleQuotes && (
+      {missingQuotePositions.length > 0 && (
         <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>
-            部分持股尚無報價或超過 1 個交易日未更新（價格可能過期），請至 GitHub Actions
-            確認「Update TW Market Prices」排程與{' '}
-            <code className="font-mono font-semibold">FIREBASE_SERVICE_ACCOUNT</code>{' '}
-            設定已完成並手動執行一次同步。
+            部分持股（
+            {missingQuotePositions.map((p) => p.symbol).join('、')}
+            ）目前尚無收盤報價，請至 GitHub Actions 手動執行「Update TW Market
+            Prices」立即抓取最近開盤日收盤價。
+          </span>
+        </div>
+      )}
+
+      {missingQuotePositions.length === 0 && staleQuotePositions.length > 0 && (
+        <div className="flex items-start gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900/70 dark:text-neutral-300">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
+          <span>
+            目前以最新可用收盤價計算市值與損益（若遇週末、國定假日或連假休市屬正常現象，系統將於次一交易日
+            15:30 後自動更新）。
           </span>
         </div>
       )}
@@ -378,9 +404,9 @@ export function InvestmentsPage() {
                           已清倉
                         </span>
                       )}
-                      {pos.quoteFreshness === 'stale' && (
-                        <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                          價格可能過期{pos.priceDate ? ` (${pos.priceDate})` : ''}
+                      {pos.quoteFreshness === 'stale' && pos.priceDate && (
+                        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                          最新可用收盤價：{pos.priceDate}
                         </span>
                       )}
                       {pos.quoteFreshness === 'missing' && (
@@ -419,7 +445,7 @@ export function InvestmentsPage() {
                     </p>
                     <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
                       {pos.marketPrice !== null && pos.priceDate
-                        ? `報價 ${pos.marketPrice} (${pos.priceDate})`
+                        ? `收盤 ${pos.marketPrice} · 資料日期：${pos.priceDate}`
                         : '尚無報價 · 點擊查看說明'}
                     </p>
                   </button>

@@ -99,13 +99,15 @@ export function DashboardPage() {
     }
   }, [fxRates, marketPrices, todayIso, trades]);
 
-  const hasStaleQuotes = useMemo(() => {
-    if (trades.length === 0) return false;
+  const missingQuoteCount = useMemo(() => {
+    if (trades.length === 0) return 0;
     try {
       return calculatePortfolioMetrics(trades, marketPrices, fxRates, todayIso)
-        .hasStaleQuotes;
+        .positions.filter(
+          (p) => p.quantity > 0 && p.quoteFreshness === 'missing',
+        ).length;
     } catch {
-      return false;
+      return 0;
     }
   }, [fxRates, marketPrices, todayIso, trades]);
 
@@ -291,11 +293,11 @@ export function DashboardPage() {
       linkLabel: '檢視帳戶',
     });
   }
-  if (hasStaleQuotes) {
+  if (missingQuoteCount > 0) {
     reminders.push({
-      id: 'stale-quotes',
+      id: 'missing-quotes',
       severity: 'warning',
-      text: '部分持股報價超過 1 個交易日未更新或尚無報價（價格可能過期）。',
+      text: `有 ${missingQuoteCount} 檔持股尚未取得收盤報價，建議檢視或手動執行報價同步排程。`,
       linkTo: '/investments',
       linkLabel: '檢視投資',
     });

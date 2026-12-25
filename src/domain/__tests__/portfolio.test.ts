@@ -326,6 +326,24 @@ describe('portfolio F5 投資績效計算（平均成本法、部分賣出、股
       calculateSymbolPosition('00878.TW', [baseTrade], null, '2026-12-22').summary
         .quoteFreshness,
     ).toBe('missing');
+
+    // 2026-12-24（週四）收盤，2026-12-25（週五 12/25 國定假日）與週末 12/26-12/27 皆不誤報過期
+    const thuQuote: MarketPriceDoc = {
+      ...fridayQuote,
+      priceDate: '2026-12-24',
+    };
+    expect(
+      calculateSymbolPosition('00878.TW', [baseTrade], thuQuote, '2026-12-25').summary
+        .quoteFreshness,
+    ).toBe('fresh');
+    expect(
+      calculateSymbolPosition('00878.TW', [baseTrade], thuQuote, '2026-12-27').summary
+        .quoteFreshness,
+    ).toBe('fresh');
+    expect(
+      calculateSymbolPosition('00878.TW', [baseTrade], thuQuote, '2026-12-28').summary
+        .quoteFreshness,
+    ).toBe('fresh');
   });
 
   it('案例 5：跨幣別投資組合（TWD + USD）正確彙總成基準幣別 TWD 指標', () => {

@@ -5,10 +5,14 @@
  * - 本機乾跑測試（不需金鑰、不寫入 Firestore）：node scripts/update-prices.mjs --dry-run
  * - 正式寫入 Firestore：設定環境變數 FIREBASE_SERVICE_ACCOUNT（或相容 FIREBASE_SERVICE_ACCOUNT_JSON）
  *
- * 資料來源（皆為台灣官方免費 OpenAPI，無須 API Key，適用 Firebase Spark 免費方案）：
- * 1. 臺灣證券交易所（TWSE）OpenAPI：上市股票與 ETF 每日收盤價
- * 2. 證券櫃檯買賣中心（TPEx）OpenAPI：上櫃股票與 ETF 每日收盤價
- * 3. 台灣銀行牌告匯率公開 CSV（保留外幣帳戶換算功能）
+ * 資料來源（皆為台灣官方免費公開資料，無須 API Key，適用 Firebase Spark 免費方案）：
+ * 1. TWSE 上市：
+ *    - 主端點：https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL
+ *    - 休市／空值備援：https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=YYYYMMDD&type=ALLBUT0999&response=json（自動回查近 10 天最近開盤日）
+ * 2. TPEx 上櫃：
+ *    - 主端點：https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes
+ *    - 休市／空值備援：https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=YYYY/MM/DD&response=json（自動回查近 10 天最近開盤日）
+ * 3. 台灣銀行牌告匯率 CSV（外幣帳戶估值換算）
  */
 
 const DEFAULT_SYMBOLS = [
@@ -29,14 +33,16 @@ const DEFAULT_SYMBOLS = [
 ];
 
 const SUPPORTED_FX_CURRENCIES = ['USD', 'JPY', 'EUR', 'HKD', 'GBP', 'CNY'];
+const LOOKBACK_CALENDAR_DAYS = 10; // 足夠涵蓋週末與春節等連續假期
 const IS_DRY_RUN = process.argv.includes('--dry-run');
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TW_SUFFIX_RE = /\.(TW|TWO)$/i;
+const MS_PER_DAY = 86_400_000;
 
 /**
- * 統一代號正規化函式（與前端 src/lib/symbol.ts 邏輯完全一致）：
- * - 去除前後空白並轉大寫
- * - 自動移除台股上市 `.TW` 與上櫃 `.TWO` 後綴，例如 `0052.TW`、`0052.TWO`、`0052` → `0052`
+ * 統一代號正規化函式（與前端 src/lib/symbol.ts 完全一致）：
+ * - 去除空白並轉大寫
+ * - 去除 `.TW` 與 `.TWO` 後綴，例如 `0052.TW`、`0052.TWO`、`0052` → `0052`
  */
 export function normalizeSymbolKey(rawSymbol) {
   const cleaned = String(rawSymbol ?? '').trim().toUpperCase();
@@ -53,7 +59,26 @@ function getTaipeiTodayIso() {
   }).format(new Date());
 }
 
-/** 驗證 YYYY-MM-DD 是否為真實存在的日曆日期 */
+/** 產生從今日（台北時區）往回數 maxDays 天內的所有週一至週五日期清單（YYYY-MM-DD，由新到舊） */
+function buildRecentWeekdayCandidates(maxCalendarDays = LOOKBACK_CALENDAR_DAYS) {
+  const todayIso = getTaipeiTodayIso();
+  const [y, m, d] = todayIso.split('-').map(Number);
+  const baseMs = Date.UTC(y, m - 1, d);
+  const candidates = [];
+
+  for (let offset = 0; offset <= maxCalendarDays; offset += 1) {
+    const dt = new Date(baseMs - offset * MS_PER_DAY);
+    const dow = dt.getUTCDay();
+    if (dow === 0 || dow === 6) continue; // 略過六、日
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getUTCDate()).padStart(2, '0');
+    candidates.push(`${yy}-${mm}-${dd}`);
+  }
+  return candidates;
+}
+
+/** 驗證 YYYY-MM-DD 是否為合法日曆日期 */
 function isValidIsoDate(iso) {
   if (!ISO_DATE_RE.test(iso)) return false;
   const [y, m, d] = iso.split('-').map(Number);
@@ -67,7 +92,7 @@ function isValidIsoDate(iso) {
 
 /**
  * 嚴格解析民國日期（如 "1151224"、"115/12/24"）或西元日期（"20261224"、"2026-12-24"）
- * 為 YYYY-MM-DD；無法辨識或非合法日期時回傳 null（絕不用今日假日期覆蓋）。
+ * 為 YYYY-MM-DD；無法辨識時回傳 null（絕不用今日休市日期冒充）。
  */
 export function parseOfficialDateToIso(raw) {
   if (raw == null) return null;
@@ -76,7 +101,6 @@ export function parseOfficialDateToIso(raw) {
 
   if (isValidIsoDate(str)) return str;
 
-  // 處理分隔符格式：115/12/24 或 2026/12/24
   const slashMatch = /^(\d{3,4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(str);
   if (slashMatch) {
     const rawYear = Number(slashMatch[1]);
@@ -116,7 +140,7 @@ async function fetchWithRetry(url, { retries = 2, timeoutMs = 25_000 } = {}) {
     try {
       const res = await fetch(url, {
         headers: {
-          'User-Agent': 'WealthNote-PriceSync/2.0',
+          'User-Agent': 'WealthNote-PriceSync/2.1',
           Accept: 'application/json, text/plain, */*',
         },
         signal: controller.signal,
@@ -141,10 +165,7 @@ async function fetchWithRetry(url, { retries = 2, timeoutMs = 25_000 } = {}) {
   throw lastError;
 }
 
-/**
- * 查詢 TWSE 大盤每日成交資訊（FMTQIK）以取得最新的官方實際交易日。
- * 僅在 STOCK_DAY_ALL 個別列未帶 Date 欄位時作為權威交易日備援，避免休假日誤填今日日期。
- */
+/** 查詢 TWSE 大盤每日成交資訊（FMTQIK）作為 STOCK_DAY_ALL 缺少 Date 欄位時的交易日備援 */
 async function fetchTwseLatestTradingDate() {
   try {
     const res = await fetchWithRetry(
@@ -157,9 +178,7 @@ async function fetchTwseLatestTradingDate() {
     let latest = null;
     for (const row of rows) {
       const iso = parseOfficialDateToIso(row.Date);
-      if (iso && (!latest || iso > latest)) {
-        latest = iso;
-      }
+      if (iso && (!latest || iso > latest)) latest = iso;
     }
     return latest;
   } catch (err) {
@@ -168,90 +187,225 @@ async function fetchTwseLatestTradingDate() {
   }
 }
 
-/** 抓取臺灣證券交易所（TWSE）上市股票與 ETF 每日收盤價 */
-async function fetchTwseClosingPrices() {
-  const url = 'https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL';
-  const res = await fetchWithRetry(url);
-  const rows = await res.json();
+/**
+ * TWSE 備援端點（MI_INDEX）：自動往回查近 10 個日曆日，找到最近一個有收盤價的開盤日。
+ */
+async function fetchTwseWithLookback() {
+  const candidates = buildRecentWeekdayCandidates();
 
-  if (!Array.isArray(rows) || rows.length === 0) {
-    throw new Error('TWSE STOCK_DAY_ALL 回傳空資料（可能為非交易日或官方維護中）');
-  }
+  for (const isoDate of candidates) {
+    const yyyymmdd = isoDate.replace(/-/g, '');
+    const url = `https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${yyyymmdd}&type=ALLBUT0999&response=json`;
+    try {
+      const res = await fetchWithRetry(url, { retries: 1, timeoutMs: 20_000 });
+      const json = await res.json();
+      if (json?.stat !== 'OK' || !Array.isArray(json.tables)) {
+        console.log(`[TWSE 回查] ${isoDate} 無交易資料（休市或尚未公布）`);
+        continue;
+      }
 
-  // 檢查回應列是否帶有合法 Date 欄位；若無則向 TWSE FMTQIK 查詢最新交易日
-  let fallbackTradingDate = null;
-  const hasRowDate = rows.some((r) => parseOfficialDateToIso(r.Date) !== null);
-  if (!hasRowDate) {
-    fallbackTradingDate = await fetchTwseLatestTradingDate();
-    if (!fallbackTradingDate) {
-      console.warn(
-        '[TWSE 警告] STOCK_DAY_ALL 未提供 Date 欄位且無法取得最新交易日，略過無日期項目以防覆寫 priceDate',
+      const priceDate = parseOfficialDateToIso(json.date) ?? isoDate;
+      const quoteTable = json.tables.find(
+        (t) =>
+          Array.isArray(t.fields) &&
+          t.fields.includes('證券代號') &&
+          t.fields.includes('收盤價') &&
+          Array.isArray(t.data) &&
+          t.data.length > 0,
       );
+      if (!quoteTable) continue;
+
+      const idxCode = quoteTable.fields.indexOf('證券代號');
+      const idxName = quoteTable.fields.indexOf('證券名稱');
+      const idxClose = quoteTable.fields.indexOf('收盤價');
+      const map = new Map();
+
+      for (const row of quoteTable.data) {
+        const symbol = normalizeSymbolKey(row[idxCode]);
+        const close = parsePositivePrice(row[idxClose]);
+        if (!symbol || close === null) continue;
+        map.set(symbol, {
+          symbol,
+          marketSymbol: `${symbol}.TW`,
+          name: String(row[idxName] ?? symbol).trim(),
+          market: 'TWSE',
+          currency: 'TWD',
+          close,
+          closePrice: close,
+          priceDate,
+          source: 'TWSE',
+        });
+      }
+
+      if (map.size > 0) {
+        console.log(
+          `[TWSE 回查命中] 使用最近有效交易日 ${priceDate}（共 ${map.size} 檔）`,
+        );
+        return map;
+      }
+    } catch (err) {
+      console.warn(`[TWSE 回查 ${isoDate} 失敗]`, err.message);
     }
   }
 
-  const map = new Map();
-
-  for (const row of rows) {
-    const symbol = normalizeSymbolKey(row.Code);
-    const close = parsePositivePrice(row.ClosingPrice);
-    const priceDate = parseOfficialDateToIso(row.Date) ?? fallbackTradingDate;
-
-    if (!symbol || close === null || !priceDate) continue;
-
-    map.set(symbol, {
-      symbol,
-      marketSymbol: `${symbol}.TW`,
-      name: String(row.Name ?? symbol).trim(),
-      market: 'TWSE',
-      currency: 'TWD',
-      close,
-      closePrice: close, // 同步保留舊欄位名，確保前後端完全相容
-      priceDate,
-      source: 'TWSE',
-    });
-  }
-
-  return map;
+  throw new Error(`TWSE 回查近 ${LOOKBACK_CALENDAR_DAYS} 天皆無有效收盤資料`);
 }
 
-/** 抓取證券櫃檯買賣中心（TPEx）上櫃股票與 ETF 每日收盤價 */
+/** 抓取臺灣證券交易所（TWSE）上市股票與 ETF 收盤價（OpenAPI 為主、MI_INDEX 歷史回查為備援） */
+async function fetchTwseClosingPrices() {
+  try {
+    const url = 'https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL';
+    const res = await fetchWithRetry(url);
+    const rows = await res.json();
+
+    if (Array.isArray(rows) && rows.length > 0) {
+      let fallbackTradingDate = null;
+      const hasRowDate = rows.some(
+        (r) => parseOfficialDateToIso(r.Date) !== null,
+      );
+      if (!hasRowDate) {
+        fallbackTradingDate = await fetchTwseLatestTradingDate();
+      }
+
+      const map = new Map();
+      for (const row of rows) {
+        const symbol = normalizeSymbolKey(row.Code);
+        const close = parsePositivePrice(row.ClosingPrice);
+        const priceDate = parseOfficialDateToIso(row.Date) ?? fallbackTradingDate;
+        if (!symbol || close === null || !priceDate) continue;
+
+        map.set(symbol, {
+          symbol,
+          marketSymbol: `${symbol}.TW`,
+          name: String(row.Name ?? symbol).trim(),
+          market: 'TWSE',
+          currency: 'TWD',
+          close,
+          closePrice: close,
+          priceDate,
+          source: 'TWSE',
+        });
+      }
+
+      if (map.size > 0) {
+        return map;
+      }
+    }
+    console.warn('[TWSE OpenAPI] 回傳空資料或缺少有效日期，自動切換近 10 日歷史回查...');
+  } catch (err) {
+    console.warn(
+      `[TWSE OpenAPI 失敗] ${err.message}，自動切換近 10 日歷史回查...`,
+    );
+  }
+
+  return fetchTwseWithLookback();
+}
+
+/**
+ * TPEx 備援端點（dailyQuotes）：自動往回查近 10 個日曆日，找到最近一個有收盤價的開盤日。
+ */
+async function fetchTpexWithLookback() {
+  const candidates = buildRecentWeekdayCandidates();
+
+  for (const isoDate of candidates) {
+    const slashDate = isoDate.replace(/-/g, '/');
+    const url = `https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=${slashDate}&response=json`;
+    try {
+      const res = await fetchWithRetry(url, { retries: 1, timeoutMs: 20_000 });
+      const json = await res.json();
+      const firstTable = Array.isArray(json?.tables) ? json.tables[0] : null;
+      if (
+        String(json?.stat ?? '').toLowerCase() !== 'ok' ||
+        !firstTable ||
+        !Array.isArray(firstTable.data) ||
+        firstTable.data.length === 0
+      ) {
+        console.log(`[TPEx 回查] ${isoDate} 無交易資料（休市或尚未公布）`);
+        continue;
+      }
+
+      const priceDate = parseOfficialDateToIso(json.date) ?? isoDate;
+      const fields = Array.isArray(firstTable.fields) ? firstTable.fields : [];
+      const idxCode = Math.max(0, fields.indexOf('代號'));
+      const idxName = Math.max(1, fields.indexOf('名稱'));
+      const idxClose = Math.max(2, fields.indexOf('收盤'));
+      const map = new Map();
+
+      for (const row of firstTable.data) {
+        const symbol = normalizeSymbolKey(row[idxCode]);
+        const close = parsePositivePrice(row[idxClose]);
+        if (!symbol || close === null) continue;
+        map.set(symbol, {
+          symbol,
+          marketSymbol: `${symbol}.TWO`,
+          name: String(row[idxName] ?? symbol).trim(),
+          market: 'TPEX',
+          currency: 'TWD',
+          close,
+          closePrice: close,
+          priceDate,
+          source: 'TPEx',
+        });
+      }
+
+      if (map.size > 0) {
+        console.log(
+          `[TPEx 回查命中] 使用最近有效交易日 ${priceDate}（共 ${map.size} 檔）`,
+        );
+        return map;
+      }
+    } catch (err) {
+      console.warn(`[TPEx 回查 ${isoDate} 失敗]`, err.message);
+    }
+  }
+
+  throw new Error(`TPEx 回查近 ${LOOKBACK_CALENDAR_DAYS} 天皆無有效收盤資料`);
+}
+
+/** 抓取證券櫃檯買賣中心（TPEx）上櫃股票與 ETF 收盤價（OpenAPI 為主、dailyQuotes 歷史回查為備援） */
 async function fetchTpexClosingPrices() {
-  const url =
-    'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes';
-  const res = await fetchWithRetry(url);
-  const rows = await res.json();
+  try {
+    const url =
+      'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes';
+    const res = await fetchWithRetry(url);
+    const rows = await res.json();
 
-  if (!Array.isArray(rows) || rows.length === 0) {
-    throw new Error('TPEx OpenAPI 回傳空資料（可能為非交易日或官方維護中）');
+    if (Array.isArray(rows) && rows.length > 0) {
+      const map = new Map();
+      for (const row of rows) {
+        const symbol = normalizeSymbolKey(row.SecuritiesCompanyCode);
+        const close = parsePositivePrice(row.Close);
+        const priceDate = parseOfficialDateToIso(row.Date);
+        if (!symbol || close === null || !priceDate) continue;
+
+        map.set(symbol, {
+          symbol,
+          marketSymbol: `${symbol}.TWO`,
+          name: String(row.CompanyName ?? symbol).trim(),
+          market: 'TPEX',
+          currency: 'TWD',
+          close,
+          closePrice: close,
+          priceDate,
+          source: 'TPEx',
+        });
+      }
+
+      if (map.size > 0) {
+        return map;
+      }
+    }
+    console.warn('[TPEx OpenAPI] 回傳空資料，自動切換近 10 日歷史回查...');
+  } catch (err) {
+    console.warn(
+      `[TPEx OpenAPI 失敗] ${err.message}，自動切換近 10 日歷史回查...`,
+    );
   }
 
-  const map = new Map();
-
-  for (const row of rows) {
-    const symbol = normalizeSymbolKey(row.SecuritiesCompanyCode);
-    const close = parsePositivePrice(row.Close);
-    const priceDate = parseOfficialDateToIso(row.Date);
-
-    if (!symbol || close === null || !priceDate) continue;
-
-    map.set(symbol, {
-      symbol,
-      marketSymbol: `${symbol}.TWO`,
-      name: String(row.CompanyName ?? symbol).trim(),
-      market: 'TPEX',
-      currency: 'TWD',
-      close,
-      closePrice: close,
-      priceDate,
-      source: 'TPEx',
-    });
-  }
-
-  return map;
+  return fetchTpexWithLookback();
 }
 
-/** 抓取台灣銀行牌告匯率 CSV（保留既有外幣資產估值同步） */
+/** 抓取台灣銀行牌告匯率 CSV（保留既有外幣帳戶換算功能） */
 async function fetchBotFxRates() {
   const url = 'https://rate.bot.com.tw/xrt/flcsv/0/day';
   const res = await fetchWithRetry(url, { retries: 1, timeoutMs: 15_000 });
@@ -311,7 +465,7 @@ async function initFirestoreAdmin() {
     serviceAccount = JSON.parse(rawJson);
   } catch (err) {
     throw new Error(
-      `FIREBASE_SERVICE_ACCOUNT JSON 格式無效，請確認貼上的是完整 JSON 內容：${err.message}`,
+      `FIREBASE_SERVICE_ACCOUNT JSON 格式無效，請確認貼上完整 JSON 內容：${err.message}`,
     );
   }
 
@@ -326,20 +480,16 @@ async function initFirestoreAdmin() {
   return { db: getFirestore(), FieldValue };
 }
 
-/**
- * 彙整所有需同步的台股／ETF 正規化代號，並同時回傳 Firestore 現有報價狀態（用於防覆蓋檢查）。
- */
+/** 彙整追蹤代號並讀取現有 marketPrices，防止舊日期覆蓋 */
 async function collectTrackedSymbolsAndExisting(db) {
   const symbols = new Set(DEFAULT_SYMBOLS.map(normalizeSymbolKey));
 
-  // 支援透過 workflow_dispatch 輸入額外指定代號（逗號或空白分隔）
   const extraRaw = process.env.EXTRA_SYMBOLS ?? '';
   for (const token of extraRaw.split(/[,，\s]+/)) {
     const normalized = normalizeSymbolKey(token);
     if (normalized) symbols.add(normalized);
   }
 
-  // 讀取現有 marketPrices 文件，納入既有代號並記錄現有 priceDate/close 以防止舊資料覆蓋
   const existingMap = new Map();
   const existingPricesSnap = await db.collection('marketPrices').get();
   existingPricesSnap.forEach((docSnap) => {
@@ -353,12 +503,14 @@ async function collectTrackedSymbolsAndExisting(db) {
         priceDate: typeof data.priceDate === 'string' ? data.priceDate : '',
         close: Number(data.close ?? data.closePrice ?? 0),
         hasNormalizedFields:
-          typeof data.close === 'number' && data.fetchedAt != null,
+          typeof data.close === 'number' &&
+          typeof data.closePrice === 'number' &&
+          data.fetchedAt != null,
       });
     }
   });
 
-  // 自動納入所有使用者 trades 中實際交易過的標的代號（例如 0052.TW -> 0052）
+  // 自動納入所有使用者 trades 中實際交易過的標的代號（如 0052.TW -> 0052）
   const tradesSnap = await db.collectionGroup('trades').select('symbol').get();
   tradesSnap.forEach((docSnap) => {
     const normalized = normalizeSymbolKey(docSnap.get('symbol'));
@@ -413,12 +565,9 @@ async function main() {
 
   if (twseMap.size === 0 && tpexMap.size === 0) {
     console.error(
-      '[WealthNote UpdatePrices] TWSE 與 TPEx 皆未取得有效收盤價（可能為非交易日或 API 暫時異常），保留 Firestore 現有報價不覆蓋。',
+      '[WealthNote UpdatePrices] TWSE 與 TPEx（含近 10 日回查）皆未取得有效收盤價，保留 Firestore 現有報價不覆蓋。',
     );
-    if (twseError || tpexError) {
-      process.exit(1);
-    }
-    return;
+    process.exit(1);
   }
 
   if (IS_DRY_RUN) {
@@ -432,7 +581,13 @@ async function main() {
             priceDate: q.priceDate,
             source: q.source,
           }
-        : { symbol: sym, name: '(not_found)', close: null, priceDate: null, source: null };
+        : {
+            symbol: sym,
+            name: '(not_found)',
+            close: null,
+            priceDate: null,
+            source: null,
+          };
     });
     console.log('--- 預設追蹤台股／ETF 收盤報價乾跑結果 ---');
     console.table(sampleQuotes);
@@ -449,9 +604,11 @@ async function main() {
   );
 
   const writes = [];
+  let priceWrittenCount = 0;
   let skippedUnchanged = 0;
   let skippedOlder = 0;
   const notFound = [];
+  const reportRows = [];
 
   for (const sym of trackedSymbols) {
     const quote = twseMap.get(sym) ?? tpexMap.get(sym);
@@ -462,21 +619,33 @@ async function main() {
 
     const existing = existingMap.get(sym);
     if (existing) {
-      // 防呆：絕不用較舊的 priceDate 覆蓋資料庫既有較新報價
       if (existing.priceDate && existing.priceDate > quote.priceDate) {
         skippedOlder += 1;
-        console.warn(
-          `[略過舊價] ${sym}：API 日期 ${quote.priceDate} 早於現有 ${existing.priceDate}`,
-        );
+        reportRows.push({
+          symbol: sym,
+          name: quote.name,
+          close: existing.close,
+          priceDate: existing.priceDate,
+          source: quote.source,
+          status: 'kept_newer',
+        });
         continue;
       }
-      // 若為同日同價且已具新版欄位結構，略過重複寫入以節省免費額度（非交易日防覆蓋）
+
       if (
         existing.priceDate === quote.priceDate &&
         existing.close === quote.close &&
         existing.hasNormalizedFields
       ) {
         skippedUnchanged += 1;
+        reportRows.push({
+          symbol: sym,
+          name: quote.name,
+          close: quote.close,
+          priceDate: quote.priceDate,
+          source: quote.source,
+          status: 'unchanged',
+        });
         continue;
       }
     }
@@ -488,6 +657,15 @@ async function main() {
         fetchedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       },
+    });
+    priceWrittenCount += 1;
+    reportRows.push({
+      symbol: sym,
+      name: quote.name,
+      close: quote.close,
+      priceDate: quote.priceDate,
+      source: quote.source,
+      status: 'written',
     });
   }
 
@@ -507,11 +685,31 @@ async function main() {
   }
 
   console.log(
-    `[WealthNote UpdatePrices] 完成！寫入=${writes.length} 筆、略過同日未變動=${skippedUnchanged} 筆、略過舊價=${skippedOlder} 筆`,
+    `[WealthNote UpdatePrices] 完成！共寫入 ${writes.length} 筆（報價 ${priceWrittenCount} 筆＋匯率 ${fxRates.length} 筆），同日同價略過 ${skippedUnchanged} 筆，保留較新日期 ${skippedOlder} 筆。`,
   );
+
+  // 明確印出同步標的明細（特別確認 0052 等指標標的已正確寫入 Firestore）
+  if (reportRows.length > 0) {
+    console.log('--- 本次追蹤標的報價摘要（marketPrices/{symbol}）---');
+    console.table(reportRows.slice(0, 25));
+    const sample0052 = reportRows.find((r) => r.symbol === '0052');
+    if (sample0052) {
+      console.log(
+        `[範例確認] marketPrices/0052 => name=${sample0052.name}, close=${sample0052.close}, priceDate=${sample0052.priceDate}, source=${sample0052.source}, status=${sample0052.status}`,
+      );
+    }
+  }
+
   if (notFound.length > 0) {
     console.log(
-      `[WealthNote UpdatePrices] 以下代號未在 TWSE/TPEx 列表中（可能為美股、已下市或代號有誤）：${notFound.join(', ')}`,
+      `[WealthNote UpdatePrices] 未在 TWSE/TPEx 找到的代號（可能為美股或代號有誤）：${notFound.join(', ')}`,
+    );
+  }
+
+  // 若單一市場來源完全失敗，輸出明確警告提示
+  if (twseError || tpexError) {
+    console.warn(
+      `[WealthNote UpdatePrices] 提醒：部分市場來源發生錯誤（twse=${twseError?.message ?? 'OK'}, tpex=${tpexError?.message ?? 'OK'}）`,
     );
   }
 }

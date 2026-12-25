@@ -4,6 +4,7 @@ import {
   Calculator,
   ChevronDown,
   ChevronUp,
+  Info,
   Lock,
 } from 'lucide-react';
 import { ModalSheet } from '@/components/ui/ModalSheet';
@@ -70,17 +71,14 @@ export function PositionBreakdownDrawer({
       className="sm:max-w-xl"
     >
       <div className="space-y-4">
-        {/* 報價狀態警示（超過 1 個交易日未更新或無報價） */}
-        {position.quoteFreshness === 'stale' && (
-          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        {/* 報價資料日期說明（休市／連假改採中性提示；查無報價則顯示同步指引） */}
+        {position.quoteFreshness === 'stale' && position.priceDate && (
+          <div className="flex items-start gap-2 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-xs text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900/70 dark:text-neutral-300">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
             <p>
-              <strong>價格可能過期：</strong>
-              最新收盤報價資料日期為{' '}
-              <span className="font-semibold tabular-nums">
-                {position.priceDate}
-              </span>
-              ，距離今日已超過 1 個交易日，請待排程同步或檢查證券代號。
+              <strong>最新可用收盤價：{position.priceDate}</strong>
+              （若逢週末、國定假日或連續假期休市屬正常現象，系統已以此收盤價計算市值與損益，將於次一交易日
+              15:30 後自動更新）。
             </p>
           </div>
         )}
@@ -126,16 +124,9 @@ export function PositionBreakdownDrawer({
           </div>
           <div>
             <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-              報價資料日期
+              資料日期
             </p>
-            <p
-              className={cn(
-                'mt-0.5 font-bold tabular-nums',
-                position.quoteFreshness === 'stale'
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-neutral-950 dark:text-white',
-              )}
-            >
+            <p className="mt-0.5 font-bold tabular-nums text-neutral-950 dark:text-white">
               {position.priceDate ?? '—'}
             </p>
           </div>

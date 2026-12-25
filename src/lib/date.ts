@@ -91,8 +91,34 @@ export function toBudgetKey(monthKey: MonthKey): BudgetKey {
 }
 
 /**
- * 計算兩個日期之間經過的「工作日／交易日」（週一至週五，不含 start，含 end）。
- * 用於判斷報價是否超過 1 個交易日未更新。
+ * 台灣固定國定假日（MM-DD）：元旦、和平紀念日、兒童／清明節、勞動節、國慶日、行憲紀念日。
+ * 用於判斷台股休市日，避免國定假日或連假期間誤報過期警示。
+ */
+const TAIWAN_FIXED_HOLIDAYS_MM_DD = new Set([
+  '01-01',
+  '02-28',
+  '04-04',
+  '04-05',
+  '05-01',
+  '10-10',
+  '12-25',
+]);
+
+export function isTaiwanFixedPublicHoliday(date: IsoDateString): boolean {
+  if (!ISO_DATE_RE.test(date)) return false;
+  return TAIWAN_FIXED_HOLIDAYS_MM_DD.has(date.slice(5, 10));
+}
+
+function formatUtcMsToIso(ms: number): IsoDateString {
+  const dt = new Date(ms);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * 計算兩個日期之間經過的「工作日」（週一至週五，不含 start，含 end）。
  */
 export function countWeekdaysAfter(start: IsoDateString, end: IsoDateString): number {
   const startMs = parseIsoDateUtcMs(start);
@@ -110,9 +136,27 @@ export function countWeekdaysAfter(start: IsoDateString, end: IsoDateString): nu
 }
 
 /**
- * 依 PRD 規格判斷報價新鮮度：
- * - 無報價 → missing
- * - 超過 1 個交易日（工作日）未更新 → stale（「價格可能過期」）
+ * 計算兩個日期之間經過的「台股預估交易日」（排除週六、週日與台灣固定國定假日，不含 start，含 end）。
+ */
+export function countTradingDaysAfter(start: IsoDateString, end: IsoDateString): number {
+  const startMs = parseIsoDateUtcMs(start);
+  const endMs = parseIsoDateUtcMs(end);
+  if (endMs <= startMs) return 0;
+
+  let tradingDays = 0;
+  for (let ms = startMs + MS_PER_DAY; ms <= endMs; ms += MS_PER_DAY) {
+    const dayOfWeek = new Date(ms).getUTCDay();
+    if (dayOfWeek === 0 || dayOfWeek === 6) continue;
+    if (isTaiwanFixedPublicHoliday(formatUtcMsToIso(ms))) continue;
+    tradingDays += 1;
+  }
+  return tradingDays;
+}
+
+/**
+ * 評估報價新鮮度（考量週末與國定假日休市，避免週五休市或週末誤報）：
+ * - 無有效報價日期 → missing
+ * - 經過超過 1 個台股預估交易日未更新 → stale（前端以中性「最新可用收盤價：YYYY-MM-DD」呈現）
  * - 否則 → fresh
  */
 export function evaluateQuoteFreshness(
@@ -121,7 +165,7 @@ export function evaluateQuoteFreshness(
 ): QuoteFreshnessStatus {
   if (!priceDate || !ISO_DATE_RE.test(priceDate)) return 'missing';
   try {
-    const elapsedTradingDays = countWeekdaysAfter(priceDate, asOfDate);
+    const elapsedTradingDays = countTradingDaysAfter(priceDate, asOfDate);
     return elapsedTradingDays > 1 ? 'stale' : 'fresh';
   } catch {
     return 'missing';

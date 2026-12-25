@@ -71,8 +71,9 @@ export function FormulaModalSheet({
         </dl>
 
         {quoteFreshness === 'stale' && (
-          <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
-            價格可能過期：收盤報價距離今日已超過 1 個交易日，請待排程更新或檢查標的代號。
+          <p className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900/70 dark:text-neutral-300">
+            最新可用收盤價（資料日期：{formula.asOfDate ?? '—'}
+            ）：若逢週末、國定假日或連續假期休市屬正常現象，將於次一交易日收盤後自動更新。
           </p>
         )}
 
