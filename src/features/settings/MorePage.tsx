@@ -15,6 +15,7 @@ import {
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useAuth } from '@/features/auth/AuthContext';
 import { PwaInstallCard } from '@/features/pwa/PwaInstallCard';
+import { DemoSeedCard } from '@/features/settings/DemoSeedCard';
 import {
   deleteAccountAndAllData,
   exportFullBackupJson,
@@ -153,6 +154,9 @@ export function MorePage() {
 
       {/* PWA 安裝至主畫面、離線同步與版本更新 */}
       <PwaInstallCard />
+
+      {/* 評測與示範測試資料（建立於個人獨立帳本） */}
+      <DemoSeedCard />
 
       {/* 外觀與色彩偏好 */}
       <section className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#141414]">

@@ -26,6 +26,7 @@ import {
 import { BudgetFormSheet } from '@/features/budgets/BudgetFormSheet';
 import { BudgetProgressSection } from '@/features/budgets/BudgetProgressCard';
 import { DueRecurringBanner } from '@/features/recurring/DueRecurringBanner';
+import { ReviewerDemoBanner } from '@/features/settings/DemoSeedCard';
 import { getTodayIsoDate, shiftMonthKey, toMonthKey } from '@/lib/date';
 import { useAccounts, useAllTransactions } from '@/services/accounts.service';
 import { useAllocationTarget } from '@/services/allocation.service';
@@ -305,6 +306,15 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-4">
+      {/* 評測帳號首次登入且帳本空白時，提供一鍵載入示範資料入口 */}
+      <ReviewerDemoBanner
+        isEmptyLedger={
+          isNetWorthReady &&
+          allTransactions.length === 0 &&
+          trades.length === 0
+        }
+      />
+
       {/* 到期週期性收支檢查與一鍵／自動入帳 */}
       <DueRecurringBanner />
 
